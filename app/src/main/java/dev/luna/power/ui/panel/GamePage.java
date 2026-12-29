@@ -14,11 +14,11 @@ import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.Toggle;
 
 class GamePage extends LinearLayout {
-    private static final int ROW = 38, VISIBLE_SCALES = 4;
+    private static final int ROW = 34, VISIBLE_SCALES = 4;
     private static final String[] SCALES = {"100", "90", "80", "70", "60", "50", "40", "30"};
 
     private final Panel panel;
-    private final Toggle keep, clean;
+    private final Toggle keep, clean, smooth;
     private final TextView value;
     private PopupWindow menu;
     private String scale = "100";
@@ -30,6 +30,7 @@ class GamePage extends LinearLayout {
         setOrientation(VERTICAL);
         keep = new Toggle(context);
         clean = new Toggle(context);
+        smooth = new Toggle(context);
         value = Style.text(context, "", 12, Style.TEAL);
         value.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.down, 0);
         value.setCompoundDrawablePadding(Style.dp(context, 2));
@@ -37,22 +38,25 @@ class GamePage extends LinearLayout {
         show(scale);
 
         line(card(null, 0), "Thêm app", Style.image(context, R.drawable.plus), pick);
-        line(card("GAME ĐANG MỞ", 10), "Độ nét", value, this::dropdown);
+        line(card("GAME ĐANG MỞ", 6), "Độ nét", value, this::dropdown);
 
-        LinearLayout all = card("MỌI APP ĐÃ THÊM", 10);
+        LinearLayout all = card("MỌI APP ĐÃ THÊM", 6);
         line(all, "Giữ nền", keep, () -> flip(keep, "gamekeep"));
         divider(all);
         line(all, "Dọn khi vào", clean, () -> flip(clean, "gameclean"));
+        divider(all);
+        line(all, "Vuốt mượt", smooth, () -> flip(smooth, "gamesmooth"));
     }
 
     void refresh() {
         int seen = changes;
         Shell.perf("gamestate", output -> {
-            if (seen != changes || !output.matches("[01] [01] [01] \\d+")) return;
+            if (seen != changes || !output.matches("[01] [01] [01] \\d+ [01]")) return;
             String[] parts = output.split(" ");
             keep.set(parts[1].equals("1"));
             clean.set(parts[2].equals("1"));
             show(parts[3]);
+            smooth.set(parts[4].equals("1"));
         });
     }
 

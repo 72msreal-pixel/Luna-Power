@@ -11,7 +11,6 @@ import android.graphics.SweepGradient;
 import android.os.SystemClock;
 import android.view.View;
 
-import dev.luna.power.core.loop.Loop;
 import dev.luna.power.ui.theme.Style;
 
 public class BubbleView extends View {
@@ -23,8 +22,7 @@ public class BubbleView extends View {
     private final float[] sweeps = new float[ARCS.length];
     private final float center, radius, line;
     private final Shader body, rim;
-    private final Runnable frame = this::advance;
-    private long elapsed, last;
+    private final Runnable redraw = this::invalidate;
     private boolean playing;
 
     public BubbleView(Context context) {
@@ -47,41 +45,16 @@ public class BubbleView extends View {
 
     public void play(boolean on) {
         playing = on;
-        if (on) start();
-        else Loop.stop(frame);
+        invalidate();
     }
 
     public void press(boolean down) {
         Style.spring(this, down ? 0.86f : 1, 220);
     }
 
-    private void start() {
-        last = SystemClock.uptimeMillis();
-        Loop.every(RATE, frame);
-    }
-
-    private void advance() {
-        long now = SystemClock.uptimeMillis();
-        elapsed = (elapsed + now - last) % PERIOD;
-        last = now;
-        invalidate();
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (playing) start();
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        Loop.stop(frame);
-        super.onDetachedFromWindow();
-    }
-
     @Override
     protected void onDraw(Canvas canvas) {
-        float time = elapsed / (float) PERIOD;
+        float time = SystemClock.uptimeMillis() % PERIOD / (float) PERIOD;
         float breath = (float) Math.sin(time * 2 * Math.PI);
 
         for (int ring = 0; ring < 2; ring++) {
@@ -107,6 +80,10 @@ public class BubbleView extends View {
         paint.setShader(null);
 
         drawWifi(canvas, time);
+        if (playing) {
+            removeCallbacks(redraw);
+            postDelayed(redraw, RATE);
+        }
     }
 
     private void drawWifi(Canvas canvas, float time) {
