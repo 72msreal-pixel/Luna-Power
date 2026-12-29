@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public final class Style {
@@ -48,6 +49,18 @@ public final class Style {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
+        return view;
+    }
+
+    public static TextView caption(Context context, String value, int size) {
+        TextView view = text(context, value, size, TEAL);
+        view.setLetterSpacing(0.08f);
+        return view;
+    }
+
+    public static LinearLayout column(Context context) {
+        LinearLayout view = new LinearLayout(context);
+        view.setOrientation(LinearLayout.VERTICAL);
         return view;
     }
 

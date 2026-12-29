@@ -29,8 +29,7 @@ public class Panel extends LinearLayout {
 
         LinearLayout body = new LinearLayout(context);
         addView(body, new LayoutParams(-1, 0, 1));
-        cards = new LinearLayout(context);
-        cards.setOrientation(VERTICAL);
+        cards = Style.column(context);
         gauge = new Gauge(context, name, unit);
         body.addView(gauge, new LayoutParams(0, Style.dp(context, 130), 1));
         LayoutParams side = new LayoutParams(Style.dp(context, 124), -2);
@@ -39,8 +38,7 @@ public class Panel extends LinearLayout {
     }
 
     ImageView tile(LinearLayout parent, String value, int image, int width, int height, Runnable action) {
-        LinearLayout box = new LinearLayout(getContext());
-        box.setOrientation(VERTICAL);
+        LinearLayout box = Style.column(getContext());
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView view = Style.icon(getContext(), image, value, action);
         box.addView(view, new LayoutParams(Style.dp(getContext(), width), Style.dp(getContext(), height)));
@@ -56,13 +54,6 @@ public class Panel extends LinearLayout {
         LinearLayout row = new LinearLayout(getContext());
         cards.addView(row, new LayoutParams(-1, -2));
         return row;
-    }
-
-    void highlight(String query, ImageView[] tiles, String... values) {
-        Shell.perf(query, current -> {
-            for (int index = 0; index < tiles.length; index++)
-                tiles[index].setBackground(Style.glass(getContext(), values[index].equals(current)));
-        });
     }
 
     void run(String command, Runnable after) {

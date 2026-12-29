@@ -73,13 +73,11 @@ class GamePage extends LinearLayout {
 
     private LinearLayout card(String title, int gap) {
         if (title != null) {
-            TextView caption = Style.text(getContext(), title, 9, Style.TEAL);
-            caption.setLetterSpacing(0.08f);
+            TextView caption = Style.caption(getContext(), title, 9);
             caption.setPadding(Style.dp(getContext(), 2), Style.dp(getContext(), gap), 0, Style.dp(getContext(), 4));
             addView(caption);
         }
-        LinearLayout card = new LinearLayout(getContext());
-        card.setOrientation(VERTICAL);
+        LinearLayout card = Style.column(getContext());
         card.setBackground(Style.glass(getContext(), false));
         addView(card, new LayoutParams(-1, -2));
         return card;
@@ -104,8 +102,7 @@ class GamePage extends LinearLayout {
     private void dropdown() {
         Context context = getContext();
         View anchor = (View) value.getParent().getParent();
-        LinearLayout list = new LinearLayout(context);
-        list.setOrientation(VERTICAL);
+        LinearLayout list = Style.column(context);
         ScrollView scroll = new ScrollView(context);
         scroll.setBackground(Style.popup(context));
         scroll.setClipToOutline(true);

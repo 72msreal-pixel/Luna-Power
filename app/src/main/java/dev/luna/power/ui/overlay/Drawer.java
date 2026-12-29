@@ -3,17 +3,13 @@ package dev.luna.power.ui.overlay;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.FrameLayout;
 
-
 public class Drawer {
-    private final WindowManager windows;
     private final FrameLayout frame;
     private final int width, height, gravity;
 
     public Drawer(Context context, View content, int width, int height, int gravity) {
-        windows = context.getSystemService(WindowManager.class);
         this.width = width;
         this.height = height;
         this.gravity = gravity;
@@ -25,7 +21,7 @@ public class Drawer {
         frame.animate().cancel();
         if (!frame.isAttachedToWindow()) {
             frame.setTranslationX(hidden());
-            windows.addView(frame, Overlay.fullscreen(Overlay.params(width, height, gravity)));
+            Overlay.add(frame, Overlay.fullscreen(Overlay.params(width, height, gravity)));
         }
         frame.animate().translationX(0).setDuration(220).withEndAction(null);
     }
@@ -42,7 +38,7 @@ public class Drawer {
     }
 
     public void remove() {
-        if (frame.isAttachedToWindow()) windows.removeView(frame);
+        if (frame.isAttachedToWindow()) Overlay.remove(frame);
     }
 
     private int hidden() {

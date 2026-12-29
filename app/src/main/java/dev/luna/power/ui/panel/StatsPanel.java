@@ -27,7 +27,7 @@ public class StatsPanel extends Panel {
 
     private final LineChart ram;
     private final ModePanel modes;
-    private final ImageView[] net = new ImageView[1];
+    private final ImageView net;
     private final TextView[] tabs = new TextView[TABS.length];
     private final View[] pages;
     private final GamePage game;
@@ -50,8 +50,7 @@ public class StatsPanel extends Panel {
 
         FrameLayout stack = new FrameLayout(context);
         cards.addView(stack, new LayoutParams(-1, -2));
-        LinearLayout device = new LinearLayout(context);
-        device.setOrientation(VERTICAL);
+        LinearLayout device = Style.column(context);
         stack.addView(device, -1, -2);
         game = new GamePage(context, this, pick);
         stack.addView(game, -1, -2);
@@ -64,7 +63,7 @@ public class StatsPanel extends Panel {
         LinearLayout actions = new LinearLayout(context);
         device.addView(actions, new LayoutParams(-1, -2));
         tile(actions, "Dọn RAM", R.drawable.clean, 56, 36, () -> run("ram", this::sample));
-        net[0] = tile(actions, "Tăng mạng", R.drawable.wifi, 56, 36, () -> run("net", this::highlight));
+        net = tile(actions, "Tăng mạng", R.drawable.wifi, 56, 36, () -> run("net", this::highlight));
 
         for (int index = 0; index < TABS.length; index++) {
             int page = index;
@@ -100,7 +99,7 @@ public class StatsPanel extends Panel {
     }
 
     private void highlight() {
-        highlight("netstate", net, "on");
+        Shell.perf("netstate", state -> net.setBackground(Style.glass(getContext(), state.equals("on"))));
     }
 
     private void status() {

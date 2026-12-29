@@ -27,7 +27,6 @@ import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.BubbleView;
 
 public class BubbleService extends Service {
-    private WindowManager windows;
     private BubbleView bubble;
     private WindowManager.LayoutParams place;
     private Drawer[] drawers;
@@ -51,14 +50,13 @@ public class BubbleService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        windows = getSystemService(WindowManager.class);
         getSystemService(NotificationManager.class)
             .createNotificationChannel(new NotificationChannel("bubble", "Bong bóng", NotificationManager.IMPORTANCE_LOW));
         startForeground(1, new Notification.Builder(this, "bubble")
             .setSmallIcon(R.drawable.wifi)
             .setContentTitle("Luna Power đang chạy")
             .build());
-        Shell.perf("keep", output -> {});
+        Shell.perf("keep");
         IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         screen.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(power, screen);
@@ -75,10 +73,8 @@ public class BubbleService extends Service {
     public void onDestroy() {
         unregisterReceiver(power);
         Loop.pause(false);
-        if (drawers != null)
-            for (Drawer drawer : drawers) drawer.remove();
-        if (apps != null) apps.remove();
-        windows.removeView(bubble);
+        if (drawers != null) clear();
+        Overlay.remove(bubble);
         super.onDestroy();
     }
 
@@ -87,8 +83,8 @@ public class BubbleService extends Service {
         int size = Style.dp(this, 72);
         place = Overlay.params(size, size, Gravity.TOP | Gravity.START);
         place.y = Style.dp(this, 120);
-        bubble.setOnTouchListener(new DragTouch(windows, place, this::toggle));
-        windows.addView(bubble, place);
+        bubble.setOnTouchListener(new DragTouch(place, this::toggle));
+        Overlay.add(bubble, place);
     }
 
     private void toggle() {
@@ -112,8 +108,14 @@ public class BubbleService extends Service {
     }
 
     private void raise() {
-        windows.removeView(bubble);
-        windows.addView(bubble, place);
+        Overlay.remove(bubble);
+        Overlay.add(bubble, place);
+    }
+
+    private void clear() {
+        for (Drawer drawer : drawers) drawer.remove();
+        apps.remove();
+        drawers = null;
     }
 
     private void pick() {
@@ -133,13 +135,13 @@ public class BubbleService extends Service {
 
     private Drawer[] build() {
         DisplayMetrics screen = new DisplayMetrics();
-        windows.getDefaultDisplay().getRealMetrics(screen);
+        getSystemService(WindowManager.class).getDefaultDisplay().getRealMetrics(screen);
         boolean wide = screen.widthPixels > screen.heightPixels;
         int width = screen.widthPixels * (wide ? 38 : 92) / 100;
         int height = wide ? -1 : Math.max(screen.heightPixels * 40 / 100, Style.dp(this, 350));
         ModePanel modes = new ModePanel(this, width);
         stats = new StatsPanel(this, modes, this::hide, () -> {
-            Shell.perf("drop", output -> {});
+            Shell.perf("drop");
             stopSelf();
         }, this::pick, width, memory);
         int space = wide ? screen.widthPixels - width : screen.widthPixels;
@@ -157,11 +159,9 @@ public class BubbleService extends Service {
         DisplayMetrics screen = getResources().getDisplayMetrics();
         place.x = place.x > 0 ? screen.widthPixels - place.width : 0;
         place.y = Math.min(place.y, screen.heightPixels - place.height);
-        windows.updateViewLayout(bubble, place);
+        Overlay.move(bubble, place);
         if (drawers == null) return;
-        for (Drawer drawer : drawers) drawer.remove();
-        apps.remove();
-        drawers = null;
+        clear();
         if (shown) open();
     }
 }

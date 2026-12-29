@@ -20,14 +20,14 @@ public final class Notice {
         view.setBackground(Style.popup(app));
         WindowManager.LayoutParams params = Overlay.params(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         params.y = pad * 2;
-        app.getSystemService(WindowManager.class).addView(view, params);
+        Overlay.add(view, params);
         view.postDelayed(HIDE, 2500);
     }
 
     private static void hide() {
         if (view == null) return;
         view.removeCallbacks(HIDE);
-        view.getContext().getSystemService(WindowManager.class).removeView(view);
+        Overlay.remove(view);
         view = null;
     }
 }

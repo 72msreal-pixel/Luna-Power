@@ -65,8 +65,7 @@ public class AppPicker extends LinearLayout {
         corner.gravity = Gravity.END;
         addView(close, corner);
 
-        section = new LinearLayout(context);
-        section.setOrientation(VERTICAL);
+        section = Style.column(context);
         section.setVisibility(GONE);
         section.addView(title("ĐÃ CHỌN"));
         HorizontalScrollView strip = new HorizontalScrollView(context);
@@ -77,8 +76,7 @@ public class AppPicker extends LinearLayout {
 
         addView(title("CHỌN APP"));
         ScrollView scroll = new ScrollView(context);
-        grid = new LinearLayout(context);
-        grid.setOrientation(VERTICAL);
+        grid = Style.column(context);
         scroll.addView(grid);
         addView(scroll, new LayoutParams(-1, 0, 1));
     }
@@ -91,10 +89,9 @@ public class AppPicker extends LinearLayout {
             if (ok) chosen.addAll(Arrays.asList(output.split(" ")));
             render();
             next = 0;
-            for (Entry app : apps)
-                if (chosen.contains(app.name)) slide(app.view);
-            for (Entry app : apps)
-                if (!chosen.contains(app.name)) slide(app.view);
+            for (boolean on : new boolean[]{true, false})
+                for (Entry app : apps)
+                    if (chosen.contains(app.name) == on) slide(app.view);
             if (!loaded) load();
         });
     }
@@ -126,8 +123,7 @@ public class AppPicker extends LinearLayout {
 
     private Entry entry(String name, String label, Drawable drawable) {
         Context context = getContext();
-        LinearLayout view = new LinearLayout(context);
-        view.setOrientation(VERTICAL);
+        LinearLayout view = Style.column(context);
         view.setGravity(Gravity.CENTER_HORIZONTAL);
         view.setPadding(Style.dp(context, 3), 0, Style.dp(context, 3), Style.dp(context, 10));
         AppIcon icon = new AppIcon(context, drawable);
@@ -192,8 +188,7 @@ public class AppPicker extends LinearLayout {
     }
 
     private TextView title(String value) {
-        TextView view = Style.text(getContext(), value, 11, Style.TEAL);
-        view.setLetterSpacing(0.08f);
+        TextView view = Style.caption(getContext(), value, 11);
         view.setPadding(0, Style.dp(getContext(), 6), 0, Style.dp(getContext(), 8));
         shadow(view);
         return view;

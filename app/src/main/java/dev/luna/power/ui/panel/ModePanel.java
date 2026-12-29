@@ -6,6 +6,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import dev.luna.power.R;
+import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.Style;
 
 public class ModePanel extends Panel {
@@ -43,6 +44,9 @@ public class ModePanel extends Panel {
     }
 
     private void highlight() {
-        highlight("current", tiles, MODES);
+        Shell.perf("current", mode -> {
+            for (int index = 0; index < MODES.length; index++)
+                tiles[index].setBackground(Style.glass(getContext(), MODES[index].equals(mode)));
+        });
     }
 }

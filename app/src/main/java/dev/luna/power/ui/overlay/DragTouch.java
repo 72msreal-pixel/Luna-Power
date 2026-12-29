@@ -8,15 +8,13 @@ import android.view.WindowManager;
 import dev.luna.power.ui.widget.BubbleView;
 
 public class DragTouch implements View.OnTouchListener {
-    private final WindowManager windows;
     private final WindowManager.LayoutParams params;
     private final Runnable click;
     private float downX, downY;
     private int startX, startY;
     private boolean dragged;
 
-    public DragTouch(WindowManager windows, WindowManager.LayoutParams params, Runnable click) {
-        this.windows = windows;
+    public DragTouch(WindowManager.LayoutParams params, Runnable click) {
         this.params = params;
         this.click = click;
     }
@@ -38,7 +36,7 @@ public class DragTouch implements View.OnTouchListener {
                 if (!dragged) break;
                 params.x = startX + (int) dx;
                 params.y = startY + (int) dy;
-                windows.updateViewLayout(view, params);
+                Overlay.move(view, params);
                 break;
             case MotionEvent.ACTION_CANCEL:
                 ((BubbleView) view).press(false);
@@ -51,7 +49,7 @@ public class DragTouch implements View.OnTouchListener {
                 }
                 int screen = view.getResources().getDisplayMetrics().widthPixels;
                 params.x = params.x + params.width / 2 < screen / 2 ? 0 : screen - params.width;
-                windows.updateViewLayout(view, params);
+                Overlay.move(view, params);
                 break;
         }
         return true;

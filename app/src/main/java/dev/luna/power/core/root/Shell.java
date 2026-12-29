@@ -22,6 +22,10 @@ public final class Shell {
     private static Writer input;
     private static BufferedReader reader;
 
+    public static void perf(String argument) {
+        perf(argument, output -> {});
+    }
+
     public static void perf(String argument, Consumer<String> result) {
         worker.execute(() -> {
             String output = exec(SCRIPT + argument);
