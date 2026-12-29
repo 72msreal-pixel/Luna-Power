@@ -1,4 +1,4 @@
-package dev.luna.power.core;
+package dev.luna.power.core.root;
 
 import android.os.Handler;
 import android.os.Looper;

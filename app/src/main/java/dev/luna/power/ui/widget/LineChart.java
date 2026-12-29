@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
 
-import dev.luna.power.core.Memory;
+import dev.luna.power.core.stats.Memory;
 import dev.luna.power.ui.theme.Style;
 
 public class LineChart extends View {
@@ -19,11 +19,18 @@ public class LineChart extends View {
         super(context);
         this.memory = memory;
         unit = Style.dp(context, 1);
+        paint.setStrokeJoin(Paint.Join.ROUND);
         setBackground(Style.glass(context, false));
+    }
+
+    public void update() {
+        memory.sample();
+        invalidate();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (memory.count == 0) return;
         float left = unit * 30, right = getWidth() - unit * 10, top = unit * 26, bottom = getHeight() - unit * 10;
         float low = Float.MAX_VALUE, high = 0;
         int first = memory.history.length - memory.count;
@@ -31,22 +38,19 @@ public class LineChart extends View {
             low = Math.min(low, memory.history[index]);
             high = Math.max(high, memory.history[index]);
         }
-        if (memory.count == 0) return;
         float middle = (low + high) / 2, half = Math.max((high - low) * 0.6f, 0.05f);
         low = middle - half;
         high = middle + half;
 
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Style.WHITE);
+        Style.fill(paint, Style.WHITE);
         paint.setTextSize(unit * 11);
         canvas.drawText(memory.summary(), unit * 10, unit * 16, paint);
         paint.setTextSize(unit * 8);
-        paint.setStrokeWidth(unit);
         for (int step = 0; step <= 2; step++) {
             float y = bottom - (bottom - top) * step / 2;
-            paint.setColor(0x80FFFFFF);
+            Style.fill(paint, 0x80FFFFFF);
             canvas.drawText(String.format("%.2f", low + (high - low) * step / 2), unit * 6, y + unit * 3, paint);
-            paint.setColor(0x22FFFFFF);
+            Style.stroke(paint, 0x22FFFFFF, unit);
             canvas.drawLine(left, y, right, y, paint);
         }
 
@@ -58,15 +62,11 @@ public class LineChart extends View {
             if (index == first) path.moveTo(x, y);
             else path.lineTo(x, y);
         }
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStrokeWidth(unit * 5);
-        paint.setColor(0x409FE8FF);
+        Style.stroke(paint, 0x409FE8FF, unit * 5);
         canvas.drawPath(path, paint);
-        paint.setStrokeWidth(unit * 1.5f);
-        paint.setColor(Style.TEAL);
+        Style.stroke(paint, Style.TEAL, unit * 1.5f);
         canvas.drawPath(path, paint);
-        paint.setStyle(Paint.Style.FILL);
+        Style.fill(paint, Style.TEAL);
         canvas.drawCircle(x, y, unit * 3, paint);
     }
 }
