@@ -4,23 +4,26 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 
 import dev.luna.power.R;
-import dev.luna.power.core.Memory;
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.loop.Loop;
+import dev.luna.power.core.root.Shell;
+import dev.luna.power.core.stats.Memory;
+import dev.luna.power.core.stats.Native;
 import dev.luna.power.ui.theme.Style;
+import dev.luna.power.ui.widget.Gauge;
 import dev.luna.power.ui.widget.LineChart;
 
 public class StatsPanel extends Panel {
+    private static boolean rooted = true;
+
     private final LineChart ram;
     private final ModePanel modes;
-    private final Runnable monitor = new Runnable() {
-        @Override
-        public void run() {
-            sample();
-            postDelayed(this, 1000);
-        }
-    };
+    private final ImageView[] net = new ImageView[1];
+    private final Runnable monitor = this::sample;
+    private int ticks;
 
     public StatsPanel(Context context, ModePanel modes, Runnable hide, Runnable exit, int width, Memory memory) {
         super(context, "GPU", "MHz", true, width);
@@ -31,13 +34,20 @@ public class StatsPanel extends Panel {
         LayoutParams chart = new LayoutParams(-1, Style.dp(context, 100));
         chart.bottomMargin = Style.dp(context, 8);
         cards.addView(ram, chart);
-        tile(row(), "Dọn RAM", R.drawable.clean, 120, 36, () -> run("ram", this::sample));
+        LinearLayout actions = row();
+        tile(actions, "Dọn RAM", R.drawable.clean, 56, 36, () -> run("ram", this::sample));
+        net[0] = tile(actions, "Tăng mạng", R.drawable.wifi, 56, 36, () -> run("net", this::highlight));
+        highlight();
     }
 
     private void button(int image, String label, Runnable action) {
         LayoutParams params = new LayoutParams(Style.dp(getContext(), 40), -1);
         params.leftMargin = Style.dp(getContext(), 8);
         header.addView(icon(image, label, action), params);
+    }
+
+    private void highlight() {
+        highlight("netstate", net, "on");
     }
 
     private void status() {
@@ -51,25 +61,35 @@ public class StatsPanel extends Panel {
     private void sample() {
         status();
         ram.invalidate();
+        long cpu = Native.cpu(), graphics = Native.gpu();
+        boolean hasCpu = show(modes.gauge, Native.now(cpu), Native.max(cpu), true);
+        boolean hasGpu = show(gauge, Native.now(graphics), Native.max(graphics), false);
+        if (hasCpu && hasGpu || !rooted || ticks++ % 3 != 0) return;
         Shell.perf("stats", output -> {
-            if (!output.matches("\\d+ \\d+ \\d+ \\d+")) return;
+            rooted = output.matches("\\d+ \\d+ \\d+ \\d+");
+            if (!rooted) return;
             String[] parts = output.split(" ");
-            float now = Float.parseFloat(parts[0]), top = Float.parseFloat(parts[1]);
-            float gpu = Float.parseFloat(parts[2]), limit = Float.parseFloat(parts[3]);
-            modes.gauge.show(String.format("%.2f", now / 1e6), now / top);
-            gauge.show(gpu > 0 ? String.valueOf(Math.round(gpu / 1e6)) : "--", limit > 0 ? gpu / limit : 0);
+            if (!hasCpu) show(modes.gauge, Long.parseLong(parts[0]) / 1000, Long.parseLong(parts[1]) / 1000, true);
+            if (!hasGpu) show(gauge, Long.parseLong(parts[2]) / 1000000, Long.parseLong(parts[3]) / 1000000, false);
         });
+    }
+
+    private static boolean show(Gauge target, long now, long max, boolean giga) {
+        if (max <= 0) return false;
+        if (now > 0)
+            target.show(giga ? String.format("%.2f", now / 1000f) : String.valueOf(now), (float) now / max);
+        return true;
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        post(monitor);
+        Loop.every(Loop.SECOND, monitor);
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        removeCallbacks(monitor);
+        Loop.stop(monitor);
         super.onDetachedFromWindow();
     }
 }

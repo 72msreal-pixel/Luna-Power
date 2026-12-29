@@ -6,14 +6,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import dev.luna.power.R;
-import dev.luna.power.core.Shell;
 import dev.luna.power.ui.theme.Style;
 
 public class ModePanel extends Panel {
-    private static final String[][] MODES = {
-        {"battery", "Tiết kiệm"}, {"balance", "Cân bằng"},
-        {"performance", "Hiệu năng"}, {"extreme", "Tối đa"},
-    };
+    private static final String[] MODES = {"battery", "balance", "performance", "extreme"};
+    private static final String[] LABELS = {"Tiết kiệm", "Cân bằng", "Hiệu năng", "Tối đa"};
     private static final int[] ICONS = {R.drawable.battery, R.drawable.balance, R.drawable.bolt, R.drawable.fire};
 
     private final ImageView[] tiles = new ImageView[MODES.length];
@@ -34,16 +31,13 @@ public class ModePanel extends Panel {
         LinearLayout row = null;
         for (int index = 0; index < MODES.length; index++) {
             if (index % 2 == 0) row = row();
-            String mode = MODES[index][0];
-            tiles[index] = tile(row, MODES[index][1], ICONS[index], 52, 52, () -> run(mode, this::highlight));
+            String mode = MODES[index];
+            tiles[index] = tile(row, LABELS[index], ICONS[index], 52, 52, () -> run(mode, this::highlight));
         }
         highlight();
     }
 
     private void highlight() {
-        Shell.perf("current", current -> {
-            for (int index = 0; index < MODES.length; index++)
-                tiles[index].setBackground(Style.glass(getContext(), MODES[index][0].equals(current)));
-        });
+        highlight("current", tiles, MODES);
     }
 }

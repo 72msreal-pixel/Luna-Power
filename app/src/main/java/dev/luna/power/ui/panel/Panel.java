@@ -7,19 +7,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.loop.Loop;
+import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.Style;
-import dev.luna.power.ui.theme.WingShape;
+import dev.luna.power.ui.theme.Wing;
 import dev.luna.power.ui.widget.Gauge;
 
 public class Panel extends LinearLayout {
     public final Gauge gauge;
     final LinearLayout cards, header;
+    private final Runnable glow = this::invalidate;
 
     Panel(Context context, String name, String unit, boolean right, int width) {
         super(context);
         setOrientation(VERTICAL);
-        setBackground(new WingShape(context, right));
+        setBackground(new Wing(context, right));
         int pad = Style.dp(context, 20), edge = width / 5;
         setPadding(right ? edge : pad, pad, right ? pad : edge, pad);
 
@@ -36,6 +38,18 @@ public class Panel extends LinearLayout {
         LayoutParams side = new LayoutParams(Style.dp(context, 124), -2);
         side.gravity = Gravity.CENTER_VERTICAL;
         body.addView(cards, right ? -1 : 0, side);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        Loop.every(Loop.FRAME, glow);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        Loop.stop(glow);
+        super.onDetachedFromWindow();
     }
 
     ImageView icon(int image, String label, Runnable action) {
@@ -66,6 +80,13 @@ public class Panel extends LinearLayout {
         LinearLayout row = new LinearLayout(getContext());
         cards.addView(row, new LayoutParams(-1, -2));
         return row;
+    }
+
+    void highlight(String query, ImageView[] tiles, String... values) {
+        Shell.perf(query, current -> {
+            for (int index = 0; index < tiles.length; index++)
+                tiles[index].setBackground(Style.glass(getContext(), values[index].equals(current)));
+        });
     }
 
     void run(String command, Runnable after) {

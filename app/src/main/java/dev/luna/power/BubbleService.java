@@ -4,24 +4,26 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.util.DisplayMetrics;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.view.Gravity;
 import android.view.WindowManager;
 
-import dev.luna.power.core.Memory;
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.loop.Loop;
+import dev.luna.power.core.root.Shell;
+import dev.luna.power.core.stats.Memory;
+import dev.luna.power.ui.overlay.DragTouch;
 import dev.luna.power.ui.overlay.Drawer;
 import dev.luna.power.ui.overlay.Overlay;
 import dev.luna.power.ui.panel.ModePanel;
 import dev.luna.power.ui.panel.StatsPanel;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.BubbleView;
-import dev.luna.power.ui.widget.DragTouch;
 
 public class BubbleService extends Service {
     private WindowManager windows;
@@ -29,12 +31,11 @@ public class BubbleService extends Service {
     private WindowManager.LayoutParams place;
     private Drawer[] drawers;
     private final Memory memory = new Memory();
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable recorder = new Runnable() {
+    private final Runnable recorder = memory::sample;
+    private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override
-        public void run() {
-            memory.sample(BubbleService.this);
-            handler.postDelayed(this, 1000);
+        public void onReceive(Context context, Intent intent) {
+            Loop.pause(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()));
         }
     };
 
@@ -54,7 +55,11 @@ public class BubbleService extends Service {
             .setContentTitle("Luna Power đang chạy")
             .build());
         Shell.perf("keep", output -> {});
-        recorder.run();
+        IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        screen.addAction(Intent.ACTION_SCREEN_ON);
+        registerReceiver(power, screen);
+        Loop.pause(false);
+        Loop.every(Loop.SECOND, recorder);
         showBubble();
     }
 
@@ -65,7 +70,9 @@ public class BubbleService extends Service {
 
     @Override
     public void onDestroy() {
-        handler.removeCallbacks(recorder);
+        unregisterReceiver(power);
+        Loop.stop(recorder);
+        Loop.pause(false);
         if (drawers != null)
             for (Drawer drawer : drawers) drawer.remove();
         windows.removeView(bubble);
@@ -89,6 +96,7 @@ public class BubbleService extends Service {
     private void hide() {
         for (Drawer drawer : drawers) drawer.close();
         drawers = null;
+        bubble.hold(false);
     }
 
     private void open() {
@@ -109,6 +117,7 @@ public class BubbleService extends Service {
         for (Drawer drawer : drawers) drawer.open();
         windows.removeView(bubble);
         windows.addView(bubble, place);
+        bubble.hold(true);
     }
 
     @Override
