@@ -1,13 +1,10 @@
 package dev.luna.power.ui.panel;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.Style;
@@ -18,10 +15,10 @@ class GamePage extends LinearLayout {
 
     private final Panel panel;
     private final Toggle keep, clean;
-    private boolean added;
     private final TextView value;
-    private PopupWindow menu;
+    private final LinearLayout options;
     private String scale = "100";
+    private int changes;
 
     GamePage(Context context, Panel panel, Runnable pick) {
         super(context);
@@ -29,30 +26,43 @@ class GamePage extends LinearLayout {
         setOrientation(VERTICAL);
         keep = new Toggle(context);
         clean = new Toggle(context);
-        value = Style.text(context, "100% ▾", 12, Style.TEAL);
+        value = Style.text(context, "", 12, Style.TEAL);
+        show(scale);
 
         line(card(null, 0), "Thêm app", Style.text(context, "＋", 16, Style.TEAL), pick);
-        line(card("GAME ĐANG MỞ", 10), "Độ nét", value, this::dropdown);
+        LinearLayout open = card("GAME ĐANG MỞ", 10);
+        line(open, "Độ nét", value, this::dropdown);
+        options = options(open);
 
         LinearLayout all = card("MỌI APP ĐÃ THÊM", 10);
-        line(all, "Giữ nền", keep, () -> send("gamekeep"));
+        line(all, "Giữ nền", keep, () -> flip(keep, "gamekeep"));
         divider(all);
-        line(all, "Dọn khi vào", clean, () -> send("gameclean"));
+        line(all, "Dọn khi vào", clean, () -> flip(clean, "gameclean"));
     }
 
     void refresh() {
+        int seen = changes;
         Shell.perf("gamestate", output -> {
-            if (!output.matches("[01] [01] [01] \\d+")) return;
+            if (seen != changes || !output.matches("[01] [01] [01] \\d+")) return;
             String[] parts = output.split(" ");
-            added = parts[0].equals("1");
             keep.set(parts[1].equals("1"));
             clean.set(parts[2].equals("1"));
-            scale = parts[3];
-            value.setText(scale + "% ▾");
+            show(parts[3]);
         });
     }
 
+    private void show(String scale) {
+        this.scale = scale;
+        value.setText(scale + "% ▾");
+    }
+
+    private void flip(Toggle toggle, String command) {
+        toggle.set(!toggle.isOn());
+        send(command + (toggle.isOn() ? " 1" : " 0"));
+    }
+
     private void send(String command) {
+        changes++;
         panel.run(command, this::refresh);
     }
 
@@ -86,47 +96,35 @@ class GamePage extends LinearLayout {
         card.addView(divider, new LayoutParams(-1, 1));
     }
 
-    private void dropdown() {
+    private LinearLayout options(LinearLayout card) {
         Context context = getContext();
-        if (!added) {
-            Toast.makeText(context, "Hãy thêm app đang mở trước", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        int width = Style.dp(context, 74), item = Style.dp(context, 30), pad = Style.dp(context, 4);
-        LinearLayout list = new LinearLayout(context);
-        list.setOrientation(VERTICAL);
-        list.setPadding(pad, pad, pad, pad);
-        GradientDrawable back = new GradientDrawable();
-        back.setColor(0xF81B1736);
-        back.setCornerRadius(Style.dp(context, 8));
-        back.setStroke(Style.dp(context, 1), Style.TEAL);
-        list.setBackground(back);
-
-        menu = new PopupWindow(list, width, item * SCALES.length + pad * 2);
-        menu.setOutsideTouchable(true);
+        LinearLayout row = new LinearLayout(context);
+        int pad = Style.dp(context, 4);
+        row.setPadding(pad, 0, pad, pad);
+        row.setVisibility(GONE);
         for (String option : SCALES) {
-            TextView view = Style.text(context, option + "%", 12, Style.WHITE);
+            TextView view = Style.text(context, option, 11, Style.WHITE);
             view.setGravity(Gravity.CENTER);
-            if (option.equals(scale)) view.setBackground(Style.glass(context, true));
             Style.pressable(view, () -> {
-                menu.dismiss();
+                row.setVisibility(GONE);
+                show(option);
                 send("gamescale " + option);
             });
-            list.addView(view, new LayoutParams(-1, item));
+            row.addView(view, new LayoutParams(0, Style.dp(context, 28), 1));
         }
-        View anchor = (View) value.getParent();
-        menu.showAsDropDown(anchor, anchor.getWidth() - width, 0);
+        card.addView(row);
+        return row;
+    }
+
+    private void dropdown() {
+        for (int index = 0; index < SCALES.length; index++)
+            options.getChildAt(index).setBackground(SCALES[index].equals(scale) ? Style.glass(getContext(), true) : null);
+        options.setVisibility(options.getVisibility() == VISIBLE ? GONE : VISIBLE);
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         refresh();
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        if (menu != null) menu.dismiss();
-        super.onDetachedFromWindow();
     }
 }
