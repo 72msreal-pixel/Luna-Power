@@ -12,10 +12,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,7 +24,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import dev.luna.power.R;
 import dev.luna.power.core.root.Shell;
+import dev.luna.power.ui.overlay.Notice;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.AppIcon;
 
@@ -58,11 +60,7 @@ public class AppPicker extends LinearLayout {
         cell = Style.dp(context, 76);
         columns = Math.max(3, (width - start - end) / cell);
 
-        TextView close = Style.text(context, "✕", 18, Style.WHITE);
-        close.setGravity(Gravity.CENTER);
-        close.setBackground(Style.glass(context, false));
-        shadow(close);
-        Style.pressable(close, back);
+        ImageView close = Style.icon(context, R.drawable.close, "Đóng", back);
         LayoutParams corner = new LayoutParams(Style.dp(context, 40), Style.dp(context, 40));
         corner.gravity = Gravity.END;
         addView(close, corner);
@@ -207,7 +205,7 @@ public class AppPicker extends LinearLayout {
 
     private boolean failed(String output) {
         if (!output.startsWith("Lỗi")) return false;
-        Toast.makeText(getContext(), output, Toast.LENGTH_SHORT).show();
+        Notice.show(getContext(), output);
         return true;
     }
 }

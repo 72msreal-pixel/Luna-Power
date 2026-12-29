@@ -5,12 +5,14 @@ import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 public final class Style {
     public static final int TEAL = 0xFF9FE8FF, WHITE = 0xFFFFFFFF;
     public static final int[] ACCENT = {0xE68F7BFF, 0xCC1B8FB5};
     private static final int[] IDLE = {0x33FFFFFF, 0x12FFFFFF};
+    private static final int[] SOLID = {0xFF3A455A, 0xFF2B3F52};
     private static final OvershootInterpolator BOUNCE = new OvershootInterpolator(3);
 
     public static int dp(Context context, int value) {
@@ -35,11 +37,32 @@ public final class Style {
         return shape;
     }
 
+    public static GradientDrawable popup(Context context) {
+        GradientDrawable shape = glass(context, false);
+        shape.setColors(SOLID);
+        return shape;
+    }
+
     public static TextView text(Context context, String value, int size, int color) {
         TextView view = new TextView(context);
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
+        return view;
+    }
+
+    public static ImageView image(Context context, int resource) {
+        ImageView view = new ImageView(context);
+        view.setImageResource(resource);
+        return view;
+    }
+
+    public static ImageView icon(Context context, int resource, String label, Runnable action) {
+        ImageView view = image(context, resource);
+        view.setContentDescription(label);
+        view.setScaleType(ImageView.ScaleType.CENTER);
+        view.setBackground(glass(context, false));
+        pressable(view, action);
         return view;
     }
 

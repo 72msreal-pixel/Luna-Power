@@ -23,6 +23,7 @@ import dev.luna.power.ui.widget.LineChart;
 public class StatsPanel extends Panel {
     private static final String[] TABS = {"Máy", "Game"};
     private static boolean rooted = true;
+    private static int tab;
 
     private final LineChart ram;
     private final ModePanel modes;
@@ -75,7 +76,7 @@ public class StatsPanel extends Panel {
             });
             bar.addView(tabs[index], new LayoutParams(0, Style.dp(context, 28), 1));
         }
-        select(0);
+        select(tab);
     }
 
     public void refresh() {
@@ -83,6 +84,7 @@ public class StatsPanel extends Panel {
     }
 
     private void select(int page) {
+        tab = page;
         for (int index = 0; index < pages.length; index++) {
             boolean active = index == page;
             pages[index].setVisibility(active ? VISIBLE : INVISIBLE);
@@ -94,7 +96,7 @@ public class StatsPanel extends Panel {
     private void button(int image, String label, Runnable action) {
         LayoutParams params = new LayoutParams(Style.dp(getContext(), 40), -1);
         params.leftMargin = Style.dp(getContext(), 8);
-        header.addView(icon(image, label, action), params);
+        header.addView(Style.icon(getContext(), image, label, action), params);
     }
 
     private void highlight() {
