@@ -110,8 +110,8 @@ public class BubbleService extends Service {
         DisplayMetrics screen = new DisplayMetrics();
         windows.getDefaultDisplay().getRealMetrics(screen);
         boolean wide = screen.widthPixels > screen.heightPixels;
-        int width = screen.widthPixels * (wide ? 38 : 85) / 100;
-        int height = wide ? -1 : Math.max(screen.heightPixels * 34 / 100, Style.dp(this, 260));
+        int width = screen.widthPixels * (wide ? 38 : 92) / 100;
+        int height = wide ? -1 : Math.max(screen.heightPixels * 40 / 100, Style.dp(this, 300));
         ModePanel modes = new ModePanel(this, width);
         StatsPanel stats = new StatsPanel(this, modes, this::hide, () -> {
             Shell.perf("drop", output -> {});
