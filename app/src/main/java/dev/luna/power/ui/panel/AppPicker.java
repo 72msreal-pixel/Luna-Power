@@ -15,7 +15,6 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 import dev.luna.power.core.root.Shell;
+import dev.luna.power.ui.overlay.Notice;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.AppIcon;
 
@@ -207,7 +207,7 @@ public class AppPicker extends LinearLayout {
 
     private boolean failed(String output) {
         if (!output.startsWith("Lỗi")) return false;
-        Toast.makeText(getContext(), output, Toast.LENGTH_SHORT).show();
+        Notice.show(getContext(), output);
         return true;
     }
 }

@@ -35,6 +35,14 @@ public final class Style {
         return shape;
     }
 
+    public static GradientDrawable popup(Context context) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0xF81B1736);
+        shape.setCornerRadius(dp(context, 8));
+        shape.setStroke(dp(context, 1), TEAL);
+        return shape;
+    }
+
     public static TextView text(Context context, String value, int size, int color) {
         TextView view = new TextView(context);
         view.setText(value);

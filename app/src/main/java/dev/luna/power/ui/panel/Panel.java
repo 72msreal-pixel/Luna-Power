@@ -5,9 +5,9 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import dev.luna.power.core.root.Shell;
+import dev.luna.power.ui.overlay.Notice;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.theme.Wing;
 import dev.luna.power.ui.widget.Gauge;
@@ -77,7 +77,7 @@ public class Panel extends LinearLayout {
 
     void run(String command, Runnable after) {
         Shell.perf(command, output -> {
-            Toast.makeText(getContext(), output, Toast.LENGTH_SHORT).show();
+            Notice.show(getContext(), output);
             after.run();
         });
     }
