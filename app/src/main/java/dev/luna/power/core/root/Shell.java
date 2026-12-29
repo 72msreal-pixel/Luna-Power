@@ -6,6 +6,8 @@ import android.os.Looper;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -13,8 +15,12 @@ import java.util.function.Consumer;
 public final class Shell {
     private static final String SCRIPT = "sh /data/adb/modules/perfboost/perf.sh ";
     private static final String FAILED = "Lỗi: kiểm tra quyền root và module";
+    private static final String END = "__end__";
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final Handler main = new Handler(Looper.getMainLooper());
+    private static Process root;
+    private static Writer input;
+    private static BufferedReader reader;
 
     public static void perf(String argument, Consumer<String> result) {
         worker.execute(() -> {
@@ -25,13 +31,29 @@ public final class Shell {
 
     private static String exec(String command) {
         try {
-            Process process = new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line = reader.readLine();
-                return process.waitFor() == 0 && line != null ? line : FAILED;
+            if (root == null) start();
+            input.write(command + " </dev/null 2>&1; echo " + END + "$?\n");
+            input.flush();
+            String first = null, line;
+            while ((line = reader.readLine()) != null) {
+                int end = line.indexOf(END);
+                if (first == null && end != 0) first = end < 0 ? line : line.substring(0, end);
+                if (end >= 0) return first != null && line.endsWith(END + 0) ? first : FAILED;
             }
-        } catch (IOException | InterruptedException error) {
-            return FAILED;
+        } catch (IOException ignored) {
         }
+        stop();
+        return FAILED;
+    }
+
+    private static void start() throws IOException {
+        root = new ProcessBuilder("su").redirectErrorStream(true).start();
+        input = new OutputStreamWriter(root.getOutputStream());
+        reader = new BufferedReader(new InputStreamReader(root.getInputStream()));
+    }
+
+    private static void stop() {
+        if (root != null) root.destroy();
+        root = null;
     }
 }
