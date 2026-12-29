@@ -11,6 +11,7 @@ public final class Style {
     public static final int TEAL = 0xFF9FE8FF, WHITE = 0xFFFFFFFF;
     public static final int[] ACCENT = {0xE68F7BFF, 0xCC1B8FB5};
     private static final int[] IDLE = {0x33FFFFFF, 0x12FFFFFF};
+    private static final int[] SOLID = {0xFF3A455A, 0xFF2B3F52};
     private static final OvershootInterpolator BOUNCE = new OvershootInterpolator(3);
 
     public static int dp(Context context, int value) {
@@ -32,6 +33,12 @@ public final class Style {
         GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, active ? ACCENT : IDLE);
         shape.setCornerRadius(dp(context, 6));
         shape.setStroke(dp(context, 1), active ? WHITE : 0x55FFFFFF);
+        return shape;
+    }
+
+    public static GradientDrawable popup(Context context) {
+        GradientDrawable shape = glass(context, false);
+        shape.setColors(SOLID);
         return shape;
     }
 
