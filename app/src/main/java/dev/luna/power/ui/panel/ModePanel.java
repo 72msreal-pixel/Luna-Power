@@ -6,7 +6,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import dev.luna.power.R;
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.Style;
 
 public class ModePanel extends Panel {
