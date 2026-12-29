@@ -20,6 +20,7 @@ import dev.luna.power.core.stats.Memory;
 import dev.luna.power.ui.overlay.DragTouch;
 import dev.luna.power.ui.overlay.Drawer;
 import dev.luna.power.ui.overlay.Overlay;
+import dev.luna.power.ui.panel.AppPicker;
 import dev.luna.power.ui.panel.ModePanel;
 import dev.luna.power.ui.panel.StatsPanel;
 import dev.luna.power.ui.theme.Style;
@@ -30,6 +31,9 @@ public class BubbleService extends Service {
     private BubbleView bubble;
     private WindowManager.LayoutParams place;
     private Drawer[] drawers;
+    private Drawer apps;
+    private AppPicker picker;
+    private StatsPanel stats;
     private boolean shown;
     private final Memory memory = new Memory();
     private final BroadcastReceiver power = new BroadcastReceiver() {
@@ -73,6 +77,7 @@ public class BubbleService extends Service {
         Loop.pause(false);
         if (drawers != null)
             for (Drawer drawer : drawers) drawer.remove();
+        if (apps != null) apps.remove();
         windows.removeView(bubble);
         super.onDestroy();
     }
@@ -95,28 +100,51 @@ public class BubbleService extends Service {
         shown = false;
         bubble.play(false);
         for (Drawer drawer : drawers) drawer.close();
+        apps.close();
     }
 
     private void open() {
         if (drawers == null) drawers = build();
         for (Drawer drawer : drawers) drawer.open();
-        windows.removeView(bubble);
-        windows.addView(bubble, place);
+        raise();
         shown = true;
         bubble.play(true);
+    }
+
+    private void raise() {
+        windows.removeView(bubble);
+        windows.addView(bubble, place);
+    }
+
+    private void pick() {
+        drawers[0].close(() -> {
+            apps.open();
+            picker.open();
+        });
+    }
+
+    private void back() {
+        apps.close(() -> {
+            drawers[0].open();
+            raise();
+            stats.refresh();
+        });
     }
 
     private Drawer[] build() {
         DisplayMetrics screen = new DisplayMetrics();
         windows.getDefaultDisplay().getRealMetrics(screen);
         boolean wide = screen.widthPixels > screen.heightPixels;
-        int width = screen.widthPixels * (wide ? 38 : 85) / 100;
-        int height = wide ? -1 : Math.max(screen.heightPixels * 34 / 100, Style.dp(this, 260));
+        int width = screen.widthPixels * (wide ? 38 : 92) / 100;
+        int height = wide ? -1 : Math.max(screen.heightPixels * 40 / 100, Style.dp(this, 350));
         ModePanel modes = new ModePanel(this, width);
-        StatsPanel stats = new StatsPanel(this, modes, this::hide, () -> {
+        stats = new StatsPanel(this, modes, this::hide, () -> {
             Shell.perf("drop", output -> {});
             stopSelf();
-        }, width, memory);
+        }, this::pick, width, memory);
+        int space = wide ? screen.widthPixels - width : screen.widthPixels;
+        picker = new AppPicker(this, space, this::back);
+        apps = new Drawer(this, picker, space, wide ? -1 : screen.heightPixels - height, Gravity.START | Gravity.TOP);
         return new Drawer[]{
             new Drawer(this, modes, width, height, Gravity.START | Gravity.TOP),
             new Drawer(this, stats, width, height, Gravity.END | Gravity.BOTTOM),
@@ -132,6 +160,7 @@ public class BubbleService extends Service {
         windows.updateViewLayout(bubble, place);
         if (drawers == null) return;
         for (Drawer drawer : drawers) drawer.remove();
+        apps.remove();
         drawers = null;
         if (shown) open();
     }

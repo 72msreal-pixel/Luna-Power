@@ -31,7 +31,14 @@ public class Drawer {
     }
 
     public void close() {
-        frame.animate().translationX(hidden()).setDuration(180).withEndAction(this::remove);
+        close(null);
+    }
+
+    public void close(Runnable then) {
+        frame.animate().translationX(hidden()).setDuration(180).withEndAction(() -> {
+            remove();
+            if (then != null) then.run();
+        });
     }
 
     public void remove() {

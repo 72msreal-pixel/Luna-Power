@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,26 +21,74 @@ import dev.luna.power.ui.widget.Gauge;
 import dev.luna.power.ui.widget.LineChart;
 
 public class StatsPanel extends Panel {
+    private static final String[] TABS = {"Máy", "Game"};
     private static boolean rooted = true;
 
     private final LineChart ram;
     private final ModePanel modes;
     private final ImageView[] net = new ImageView[1];
+    private final TextView[] tabs = new TextView[TABS.length];
+    private final View[] pages;
+    private final GamePage game;
     private final Runnable monitor = this::sample;
     private int ticks;
 
-    public StatsPanel(Context context, ModePanel modes, Runnable hide, Runnable exit, int width, Memory memory) {
+    public StatsPanel(Context context, ModePanel modes, Runnable hide, Runnable exit, Runnable pick, int width, Memory memory) {
         super(context, "GPU", "MHz", true, width);
         this.modes = modes;
         button(R.drawable.hide, "Ẩn bảng", hide);
         button(R.drawable.leave, "Tắt bong bóng", exit);
+        cards.getLayoutParams().width = Style.dp(context, 146);
+        LinearLayout bar = new LinearLayout(context);
+        int inset = Style.dp(context, 2);
+        bar.setPadding(inset, inset, inset, inset);
+        bar.setBackground(Style.glass(context, false));
+        LayoutParams top = new LayoutParams(-1, -2);
+        top.bottomMargin = Style.dp(context, 10);
+        cards.addView(bar, top);
+
+        FrameLayout stack = new FrameLayout(context);
+        cards.addView(stack, new LayoutParams(-1, -2));
+        LinearLayout device = new LinearLayout(context);
+        device.setOrientation(VERTICAL);
+        stack.addView(device, -1, -2);
+        game = new GamePage(context, this, pick);
+        stack.addView(game, -1, -2);
+        pages = new View[]{device, game};
+
         ram = new LineChart(context, memory);
         LayoutParams chart = new LayoutParams(-1, Style.dp(context, 100));
         chart.bottomMargin = Style.dp(context, 8);
-        cards.addView(ram, chart);
-        LinearLayout actions = row();
+        device.addView(ram, chart);
+        LinearLayout actions = new LinearLayout(context);
+        device.addView(actions, new LayoutParams(-1, -2));
         tile(actions, "Dọn RAM", R.drawable.clean, 56, 36, () -> run("ram", this::sample));
         net[0] = tile(actions, "Tăng mạng", R.drawable.wifi, 56, 36, () -> run("net", this::highlight));
+
+        for (int index = 0; index < TABS.length; index++) {
+            int page = index;
+            tabs[index] = Style.text(context, TABS[index], 12, Style.WHITE);
+            tabs[index].setGravity(Gravity.CENTER);
+            Style.pressable(tabs[index], () -> {
+                select(page);
+                game.refresh();
+            });
+            bar.addView(tabs[index], new LayoutParams(0, Style.dp(context, 28), 1));
+        }
+        select(0);
+    }
+
+    public void refresh() {
+        game.refresh();
+    }
+
+    private void select(int page) {
+        for (int index = 0; index < pages.length; index++) {
+            boolean active = index == page;
+            pages[index].setVisibility(active ? VISIBLE : INVISIBLE);
+            tabs[index].setBackground(active ? Style.glass(getContext(), true) : null);
+            tabs[index].setTextColor(active ? Style.WHITE : 0xAAFFFFFF);
+        }
     }
 
     private void button(int image, String label, Runnable action) {
