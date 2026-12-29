@@ -30,3 +30,8 @@ android {
         release { signingConfig signingConfigs.luna }
     }
 }
+
+tasks.register('rust', Exec) {
+    commandLine 'sh', rootProject.file('native/build.sh')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'rust' }

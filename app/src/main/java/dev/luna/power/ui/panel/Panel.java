@@ -7,9 +7,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.Style;
-import dev.luna.power.ui.theme.WingShape;
+import dev.luna.power.ui.theme.Wing;
 import dev.luna.power.ui.widget.Gauge;
 
 public class Panel extends LinearLayout {
@@ -19,7 +19,7 @@ public class Panel extends LinearLayout {
     Panel(Context context, String name, String unit, boolean right, int width) {
         super(context);
         setOrientation(VERTICAL);
-        setBackground(new WingShape(context, right));
+        setBackground(new Wing(context, right));
         int pad = Style.dp(context, 20), edge = width / 5;
         setPadding(right ? edge : pad, pad, right ? pad : edge, pad);
 
@@ -66,6 +66,13 @@ public class Panel extends LinearLayout {
         LinearLayout row = new LinearLayout(getContext());
         cards.addView(row, new LayoutParams(-1, -2));
         return row;
+    }
+
+    void highlight(String query, ImageView[] tiles, String... values) {
+        Shell.perf(query, current -> {
+            for (int index = 0; index < tiles.length; index++)
+                tiles[index].setBackground(Style.glass(getContext(), values[index].equals(current)));
+        });
     }
 
     void run(String command, Runnable after) {

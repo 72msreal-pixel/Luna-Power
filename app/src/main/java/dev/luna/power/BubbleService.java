@@ -4,37 +4,38 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.util.DisplayMetrics;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.view.Gravity;
 import android.view.WindowManager;
 
-import dev.luna.power.core.Memory;
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.loop.Loop;
+import dev.luna.power.core.root.Shell;
+import dev.luna.power.core.stats.Memory;
+import dev.luna.power.ui.overlay.DragTouch;
 import dev.luna.power.ui.overlay.Drawer;
 import dev.luna.power.ui.overlay.Overlay;
 import dev.luna.power.ui.panel.ModePanel;
 import dev.luna.power.ui.panel.StatsPanel;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.BubbleView;
-import dev.luna.power.ui.widget.DragTouch;
 
 public class BubbleService extends Service {
     private WindowManager windows;
     private BubbleView bubble;
     private WindowManager.LayoutParams place;
     private Drawer[] drawers;
+    private boolean shown;
     private final Memory memory = new Memory();
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable recorder = new Runnable() {
+    private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override
-        public void run() {
-            memory.sample(BubbleService.this);
-            handler.postDelayed(this, 1000);
+        public void onReceive(Context context, Intent intent) {
+            Loop.pause(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()));
         }
     };
 
@@ -54,7 +55,10 @@ public class BubbleService extends Service {
             .setContentTitle("Luna Power đang chạy")
             .build());
         Shell.perf("keep", output -> {});
-        recorder.run();
+        IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        screen.addAction(Intent.ACTION_SCREEN_ON);
+        registerReceiver(power, screen);
+        Loop.pause(false);
         showBubble();
     }
 
@@ -65,7 +69,8 @@ public class BubbleService extends Service {
 
     @Override
     public void onDestroy() {
-        handler.removeCallbacks(recorder);
+        unregisterReceiver(power);
+        Loop.pause(false);
         if (drawers != null)
             for (Drawer drawer : drawers) drawer.remove();
         windows.removeView(bubble);
@@ -82,33 +87,40 @@ public class BubbleService extends Service {
     }
 
     private void toggle() {
-        if (drawers == null) open();
-        else hide();
+        if (shown) hide();
+        else open();
     }
 
     private void hide() {
+        shown = false;
+        bubble.play(false);
         for (Drawer drawer : drawers) drawer.close();
-        drawers = null;
     }
 
     private void open() {
+        if (drawers == null) drawers = build();
+        for (Drawer drawer : drawers) drawer.open();
+        windows.removeView(bubble);
+        windows.addView(bubble, place);
+        shown = true;
+        bubble.play(true);
+    }
+
+    private Drawer[] build() {
         DisplayMetrics screen = new DisplayMetrics();
         windows.getDefaultDisplay().getRealMetrics(screen);
         boolean wide = screen.widthPixels > screen.heightPixels;
-        int width = wide ? screen.widthPixels * 38 / 100 : screen.widthPixels;
-        int height = wide ? -1 : screen.heightPixels / 2;
+        int width = screen.widthPixels * (wide ? 38 : 85) / 100;
+        int height = wide ? -1 : Math.max(screen.heightPixels * 34 / 100, Style.dp(this, 260));
         ModePanel modes = new ModePanel(this, width);
         StatsPanel stats = new StatsPanel(this, modes, this::hide, () -> {
             Shell.perf("drop", output -> {});
             stopSelf();
         }, width, memory);
-        drawers = new Drawer[]{
+        return new Drawer[]{
             new Drawer(this, modes, width, height, Gravity.START | Gravity.TOP),
             new Drawer(this, stats, width, height, Gravity.END | Gravity.BOTTOM),
         };
-        for (Drawer drawer : drawers) drawer.open();
-        windows.removeView(bubble);
-        windows.addView(bubble, place);
     }
 
     @Override
@@ -120,6 +132,7 @@ public class BubbleService extends Service {
         windows.updateViewLayout(bubble, place);
         if (drawers == null) return;
         for (Drawer drawer : drawers) drawer.remove();
-        open();
+        drawers = null;
+        if (shown) open();
     }
 }

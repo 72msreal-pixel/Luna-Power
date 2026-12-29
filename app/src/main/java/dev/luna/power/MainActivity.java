@@ -6,7 +6,7 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.widget.Toast;
 
-import dev.luna.power.core.Shell;
+import dev.luna.power.core.root.Shell;
 
 public class MainActivity extends Activity {
     @Override
