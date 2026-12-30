@@ -1,0 +1,28 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: if [ -f LunaPowerApp.zip ]; then unzip -o LunaPowerApp.zip; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - run: gradle assembleRelease
+      - run: sh module/src/build.sh && cd module && zip -qr ../LunaPower-module.zip .
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . ./version.properties
+          tag="v$versionName-$GITHUB_RUN_NUMBER"
+          apk="LunaPower-$tag.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "$tag" "$apk" LunaPower-module.zip --title "Luna Power $tag" --target "$GITHUB_SHA"
