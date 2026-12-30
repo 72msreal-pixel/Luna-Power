@@ -95,13 +95,7 @@ public final class HellDialog extends FrameLayout {
     protected void onDraw(Canvas canvas) {
         float age = age(), unit = dp(1);
         fx.draw(canvas, getWidth(), getHeight(), age, unit);
-        if (age < .5f) {
-            float p = age / .5f;
-            Style.stroke(paint, RED, unit * 14 * (1 - p));
-            paint.setAlpha((int) (255 * (1 - p)));
-            canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, p * getWidth() * .6f, paint);
-            paint.setAlpha(255);
-        }
+        fx.burst(canvas, getWidth(), getHeight(), age, unit);
     }
 
     /** Same build as the side wings: honeycomb, blurred rail, bright core, running light. */
@@ -147,12 +141,6 @@ public final class HellDialog extends FrameLayout {
             p.setMaskFilter(null);
             Style.stroke(p, RED, u * 1.6f);
             c.drawPath(edge, p);
-            Style.stroke(p, PALE, u * 2);
-            for (float x : new float[]{u * 3, w - u * 3})
-                for (float y : new float[]{u * 3, h - u * 3}) {
-                    c.drawLine(x, y, x < w / 2f ? x + u * 18 : x - u * 18, y, p);
-                    c.drawLine(x, y, x, y < h / 2f ? y + u * 18 : y - u * 18, p);
-                }
         }
 
         @Override

@@ -16,6 +16,7 @@ final class HellFx {
     private static final String FIRE = ""
             + "uniform float2 res;\n"
             + "uniform float time;\n"
+            + "uniform float grow;\n"
             + "float rnd(float2 p) {\n"
             + "  float3 q = fract(float3(p.x, p.y, p.x) * 0.1031);\n"
             + "  q += dot(q, q.yzx + 33.33);\n"
@@ -27,27 +28,39 @@ final class HellFx {
             + "  return mix(mix(rnd(i), rnd(i + float2(1.0, 0.0)), f.x),\n"
             + "             mix(rnd(i + float2(0.0, 1.0)), rnd(i + float2(1.0, 1.0)), f.x), f.y);\n"
             + "}\n"
-            + "float warp(float2 p) {\n"
-            + "  return 0.5 * vn(p) + 0.25 * vn(p * 2.03 + float2(1.7, 9.2));\n"
-            + "}\n"
-            + "half4 main(float2 xy) {\n"
-            + "  float2 uv = float2(xy.x, res.y - xy.y) / (res.y * 0.5);\n"
-            + "  if (uv.y > 1.2) return half4(0.0);\n"
-            + "  float2 p = float2(uv.x * 5.0, uv.y * 2.4 - time * 2.6);\n"
-            + "  float2 w = float2(warp(p - float2(0.0, time)), warp(p + float2(5.2, 1.3)));\n"
-            + "  float2 s = p + 1.4 * (w - 0.375);\n"
+            + "float fbm(float2 p) {\n"
             + "  float n = 0.0, a = 0.5;\n"
-            + "  for (int i = 0; i < 5; i++) {\n"
-            + "    n += a * vn(s);\n"
-            + "    s = s * 2.03 + float2(1.7, 9.2);\n"
+            + "  for (int i = 0; i < 4; i++) {\n"
+            + "    n += a * vn(p);\n"
+            + "    p = p * 2.03 + float2(1.7, 9.2);\n"
             + "    a *= 0.5;\n"
             + "  }\n"
-            + "  float heat = clamp((n - 0.48) * 2.8 + 0.78 - uv.y * 1.45, 0.0, 1.0);\n"
-            + "  float alpha = smoothstep(0.02, 0.3, heat);\n"
-            + "  float3 c = mix(float3(0.45, 0.02, 0.0), float3(1.0, 0.3, 0.02), smoothstep(0.1, 0.5, heat));\n"
-            + "  c = mix(c, float3(1.0, 0.68, 0.14), smoothstep(0.48, 0.8, heat));\n"
-            + "  c = mix(c, float3(1.0, 0.9, 0.6), 0.8 * smoothstep(0.9, 1.0, heat));\n"
-            + "  return half4(c * alpha, alpha);\n"
+            + "  return n / 0.9375;\n"
+            + "}\n"
+            + "// one layer of tongues: stretched noise, bent more the higher it rises, then eroded\n"
+            + "half4 layer(float2 uv, float size, float freq, float t) {\n"
+            + "  float h = size * (0.55 + 0.9 * vn(float2(uv.x * 2.6, t * 0.9)));\n"
+            + "  float lift = clamp(uv.y / h, 0.0, 1.0);\n"
+            + "  float2 q = float2(uv.x * freq, (uv.y - t * 0.55) * freq * 0.45);\n"
+            + "  q.x += (vn(q * 1.6 - float2(0.0, t * 1.3)) - 0.5) * 1.6 * lift;\n"
+            + "  float n = fbm(q);\n"
+            + "  float gap = abs(vn(q * float2(2.3, 1.7) - float2(0.0, t * 2.0)) - 0.5);\n"
+            + "  float heat = 1.0 - uv.y / h + (n - 0.5) * (0.8 + 1.6 * lift) - gap * lift * 0.9;\n"
+            + "  heat = clamp(heat, 0.0, 1.0) * (0.55 + 0.6 * n);\n"
+            + "  float a = smoothstep(0.03, 0.3, heat) * 0.94;\n"
+            + "  float3 c = float3(min(1.0, heat * 2.3), 1.05 * pow(heat, 1.9), 0.7 * pow(heat, 5.0));\n"
+            + "  return half4(min(c, float3(1.0)) * a, a);\n"
+            + "}\n"
+            + "half4 main(float2 xy) {\n"
+            + "  float2 uv = float2(xy.x, res.y - xy.y) / res.y;\n"
+            + "  if (uv.y > 0.62) return half4(0.0);\n"
+            + "  half4 back = layer(uv + float2(7.3, 0.0), 0.30 * grow, 6.0, time * 0.7) * 0.55;\n"
+            + "  half4 front = layer(uv, 0.21 * grow, 9.0, time);\n"
+            + "  half4 c = front + back * (1.0 - front.a);\n"
+            + "  float glow = exp(-uv.y * 5.5) * 0.4 * grow * (0.85 + 0.3 * vn(float2(time * 6.0, 0.5)));\n"
+            + "  c.rgb = min(c.rgb + float3(1.0, 0.24, 0.03) * glow, float3(1.0));\n"
+            + "  c.a = max(c.a, max(c.r, glow));\n"
+            + "  return c;\n"
             + "}\n";
     private final RuntimeShader shader = Build.VERSION.SDK_INT >= 33 ? new RuntimeShader(FIRE) : null;
     private final Paint gpu = new Paint();
@@ -73,8 +86,10 @@ final class HellFx {
         if (Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated()) {
             shader.setFloatUniform("res", w, h);
             shader.setFloatUniform("time", t);
+            float rise = 1 - Math.min(1, t / .7f);
+            shader.setFloatUniform("grow", Math.max(.05f, (1 - rise * rise * rise) * (1 + rise * .9f)));
             gpu.setShader(shader);
-            canvas.drawRect(0, h * .4f, w, h, gpu);
+            canvas.drawRect(0, h * .38f, w, h, gpu);
         } else {
             flames(canvas, w, h, t);
         }
@@ -103,16 +118,60 @@ final class HellFx {
         canvas.drawBitmap(frame, null, area, paint);
     }
 
+    /** Embers that sway as they rise: white-hot when born, red as they cool, drawn along their path. */
     private void sparks(Canvas canvas, float w, float h, float t, float unit) {
+        paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < 34; i++) {
-            float life = (t * (.35f + grid[i] * .5f) + grid[i + 99]) % 1;
-            float x = grid[i + 200] * w + (noise(i, t * 2 + i) - .5f) * unit * 70;
-            float y = h - life * h * (.45f + grid[i + 300] * .5f);
-            paint.setColor(life < .4f ? 0xFFFFD27A : 0xFFFF5A2A);
-            paint.setAlpha((int) (255 * (1 - life)));
-            paint.setStrokeWidth(unit * (.6f + grid[i + 400]));
-            canvas.drawLine(x, y, x - (noise(i, t * 2 + i + .1f) - .5f) * unit * 12, y + unit * 9 * (1 - life), paint);
+        for (int i = 0; i < 46; i++) {
+            float speed = .3f + grid[i] * .45f, life = (t * speed + grid[i + 99]) % 1;
+            float tail = Math.max(0, life - .05f), reach = h * (.3f + grid[i + 300] * .5f);
+            float base = grid[i + 200] * w, size = unit * (.5f + grid[i + 400] * grid[i + 400] * 1.8f);
+            float x = base + sway(i, life, unit), x0 = base + sway(i, tail, unit);
+            float y = h * .96f - life * reach, y0 = h * .96f - tail * reach;
+            int color = life < .25f ? 0xFFFFE9B0 : life < .6f ? 0xFFFF9A2E : 0xFFE8401C;
+            float fade = (1 - life) * Math.min(1, life * 8) * (.7f + .3f * noise(i, t * 14));
+            streak(canvas, x0, y0, x, y, size, color, fade);
+        }
+    }
+
+    private float sway(int i, float life, float unit) {
+        return (float) Math.sin(life * 9 + i) * unit * 14 * life + (noise(i, life * 4) - .5f) * unit * 40 * life;
+    }
+
+    private void streak(Canvas canvas, float x0, float y0, float x, float y, float size, int color, float fade) {
+        paint.setColor(color);
+        paint.setAlpha((int) (60 * fade));
+        paint.setStrokeWidth(size * 4);
+        canvas.drawLine(x0, y0, x, y, paint);
+        paint.setAlpha((int) (255 * fade));
+        paint.setStrokeWidth(size);
+        canvas.drawLine(x0, y0, x, y, paint);
+    }
+
+    /** Ignition: warm flash, a horizontal lens flare where the card splits open, embers thrown outward. */
+    void burst(Canvas canvas, float w, float h, float age, float unit) {
+        if (age >= .9f) return;
+        float cx = w / 2, cy = h / 2;
+        float flash = Math.max(0, 1 - age / .22f);
+        canvas.drawColor(Color.argb((int) (80 * flash * flash), 255, 110, 40), PorterDuff.Mode.ADD);
+        float line = Math.max(0, 1 - age / .45f), half = w * (.15f + .4f * (1 - line * line));
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 0; i < 6; i++) {
+            float len = half * (1 - i * .13f);
+            streak(canvas, cx - len, cy, cx + len, cy, unit * 2.2f * line, i < 3 ? 0xFFFF5A28 : 0xFFFFD9A0, line * .5f);
+        }
+        float p = age / .9f;
+        for (int i = 0; i < 80; i++) {
+            double angle = grid[i + 500] * Math.PI * 2;
+            float dx = (float) Math.cos(angle), dy = (float) Math.sin(angle) * .55f;
+            float far = unit * (90 + 230 * grid[i + 600]);
+            float now = 1 - (float) Math.pow(1 - p, 3), before = 1 - (float) Math.pow(1 - Math.max(0, p - .07f), 3);
+            float sx = cx + dx * unit * 120, sy = cy + dy * unit * 120, up = unit * 50;
+            streak(canvas, sx + dx * far * before, sy + dy * far * before - up * p * p,
+                    sx + dx * far * now, sy + dy * far * now - up * p * p,
+                    unit * (.6f + grid[i + 700] * 1.4f) * (1 - p * .5f),
+                    p < .2f ? 0xFFFFE9B0 : 0xFFFF7A24, (1 - p) * (1 - p));
         }
     }
 }
