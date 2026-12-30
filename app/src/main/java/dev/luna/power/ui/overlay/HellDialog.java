@@ -16,7 +16,7 @@ import dev.luna.power.ui.anim.Loop;
 import dev.luna.power.ui.theme.Style;
 
 public final class HellDialog extends FrameLayout {
-    public static final int[] HOT = {0xE6FF4A3D, 0xCC8A1230};
+    public static final int[] HOT = {0xE6FF2D45, 0xCC8A1250};
     private static final int RED = 0xFFFF5A48, PALE = 0xFFFFD9D2;
     private static HellDialog open;
     private final Loop motion = new Loop(this::tick);
