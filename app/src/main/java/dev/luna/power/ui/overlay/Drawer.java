@@ -18,6 +18,10 @@ public class Drawer {
         frame.setVisibility(View.GONE);
     }
 
+    public View view() {
+        return frame;
+    }
+
     public void attach() {
         if (frame.getParent() == null)
             Overlay.add(frame, Overlay.fullscreen(Overlay.params(width, height, gravity)));

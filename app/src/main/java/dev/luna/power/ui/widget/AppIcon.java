@@ -8,6 +8,7 @@ import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
+import dev.luna.power.ui.theme.HeatTint;
 import dev.luna.power.ui.theme.Style;
 
 public class AppIcon extends View {
@@ -45,9 +46,9 @@ public class AppIcon extends View {
         canvas.restore();
 
         float radius = unit * 9, x = getWidth() - radius - unit, y = radius + unit, arm = unit * 4;
-        Style.fill(paint, 0xF21B1736);
+        Style.fill(paint, HeatTint.tone(0xF21B1736));
         canvas.drawCircle(x, y, radius, paint);
-        Style.stroke(paint, Style.TEAL, unit * 1.5f);
+        Style.stroke(paint, HeatTint.tone(Style.TEAL), unit * 1.5f);
         canvas.drawCircle(x, y, radius, paint);
         canvas.drawLine(x - arm, y, x + arm, y, paint);
         if (!chosen) canvas.drawLine(x, y - arm, x, y + arm, paint);

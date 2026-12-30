@@ -19,6 +19,7 @@ import dev.luna.power.ui.overlay.Overlay;
 import dev.luna.power.ui.panel.AppPicker;
 import dev.luna.power.ui.panel.ModePanel;
 import dev.luna.power.ui.panel.StatsPanel;
+import dev.luna.power.ui.theme.HeatTint;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.BubbleView;
 
@@ -30,6 +31,7 @@ public class BubbleService extends Service {
     private AppPicker picker;
     private StatsPanel stats;
     private boolean shown, picking;
+    private final HeatTint tint = new HeatTint();
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -53,6 +55,7 @@ public class BubbleService extends Service {
         bubble.setOnTouchListener(new DragTouch(place, this::toggle));
         build();
         Overlay.add(bubble, place);
+        Shell.perf("current", mode -> tint.to("hell".equals(mode)));
     }
 
     @Override
@@ -125,6 +128,7 @@ public class BubbleService extends Service {
             Shell.perf("drop");
             stopSelf();
         }, this::pick, width);
+        modes.tint = tint;
         int space = wide ? screen.widthPixels - width : screen.widthPixels;
         picker = new AppPicker(this, space);
         apps = new Drawer(this, picker, space, wide ? -1 : screen.heightPixels - height, Gravity.START | Gravity.TOP);
@@ -133,6 +137,7 @@ public class BubbleService extends Service {
             new Drawer(this, stats, width, height, Gravity.END | Gravity.BOTTOM),
         };
         for (Drawer drawer : drawers) drawer.attach();
+        tint.targets(drawers[0].view(), drawers[1].view(), bubble, picker.titles[0], picker.titles[1]);
     }
 
     @Override

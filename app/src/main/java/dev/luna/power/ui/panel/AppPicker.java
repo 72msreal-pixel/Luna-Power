@@ -49,6 +49,7 @@ public class AppPicker extends LinearLayout {
     private final GridLayout grid;
     private final int cell;
     private boolean loaded;
+    public final View[] titles;
     private long next;
 
     public AppPicker(Context context, int width) {
@@ -62,14 +63,16 @@ public class AppPicker extends LinearLayout {
 
         section = Style.column(context);
         section.setVisibility(GONE);
-        section.addView(title("ĐÃ CHỌN"));
+        TextView picked = title("ĐÃ CHỌN"), choose = title("CHỌN APP");
+        titles = new View[]{picked, choose};
+        section.addView(picked);
         HorizontalScrollView strip = new HorizontalScrollView(context);
         selected = new LinearLayout(context);
         strip.addView(selected);
         section.addView(strip);
         addView(section, new LayoutParams(columns * cell, -2));
 
-        addView(title("CHỌN APP"));
+        addView(choose);
         ScrollView scroll = new ScrollView(context);
         grid = new GridLayout(context);
         grid.setColumnCount(columns);
