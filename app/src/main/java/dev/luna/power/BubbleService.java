@@ -28,7 +28,7 @@ public class BubbleService extends Service {
     private Drawer apps;
     private AppPicker picker;
     private StatsPanel stats;
-    private boolean shown;
+    private boolean shown, picking;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -77,6 +77,7 @@ public class BubbleService extends Service {
         bubble.play(false);
         for (Drawer drawer : drawers) drawer.close();
         apps.close();
+        mark(false);
     }
 
     private void open() {
@@ -88,20 +89,27 @@ public class BubbleService extends Service {
     private void clear() {
         for (Drawer drawer : drawers) drawer.remove();
         apps.remove();
+        picking = false;
     }
 
     private void pick() {
-        drawers[0].close(() -> {
-            apps.open();
-            picker.open();
+        boolean on = !picking;
+        mark(on);
+        (on ? drawers[0] : apps).close(() -> {
+            if (on != picking) return;
+            if (on) {
+                apps.open();
+                picker.open();
+            } else {
+                drawers[0].open();
+                stats.refresh();
+            }
         });
     }
 
-    private void back() {
-        apps.close(() -> {
-            drawers[0].open();
-            stats.refresh();
-        });
+    private void mark(boolean on) {
+        picking = on;
+        stats.picking(on);
     }
 
     private void build() {
@@ -116,7 +124,7 @@ public class BubbleService extends Service {
             stopSelf();
         }, this::pick, width);
         int space = wide ? screen.widthPixels - width : screen.widthPixels;
-        picker = new AppPicker(this, space, this::back);
+        picker = new AppPicker(this, space);
         apps = new Drawer(this, picker, space, wide ? -1 : screen.heightPixels - height, Gravity.START | Gravity.TOP);
         drawers = new Drawer[]{
             new Drawer(this, modes, width, height, Gravity.START | Gravity.TOP),

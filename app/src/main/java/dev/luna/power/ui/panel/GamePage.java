@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -47,6 +48,7 @@ class GamePage extends LinearLayout {
     private final Panel panel;
     private final Toggle keep, clean;
     private final Choice scale, gain;
+    private final ImageView add;
     private View menu;
     private int changes;
 
@@ -61,7 +63,8 @@ class GamePage extends LinearLayout {
         gain = new Choice("gamegain", percent -> percent.equals("100") ? "Tắt" : "x" + Integer.parseInt(percent) / 100f,
             "100", "120", "140", "160", "200", "250", "300");
 
-        line(card(null, 0), "Thêm app", Style.image(context, R.drawable.plus), pick);
+        add = Style.image(context, R.drawable.plus);
+        line(card(null, 0), "Thêm app", add, pick);
         LinearLayout game = card("GAME ĐANG MỞ", 6);
         line(game, "Độ nét", scale.view, () -> dropdown(scale));
         divider(game);
@@ -83,6 +86,10 @@ class GamePage extends LinearLayout {
             scale.show(parts[3]);
             gain.show(parts[4]);
         });
+    }
+
+    void picking(boolean on) {
+        add.setImageResource(on ? R.drawable.minus : R.drawable.plus);
     }
 
     private void flip(Toggle toggle, String command) {

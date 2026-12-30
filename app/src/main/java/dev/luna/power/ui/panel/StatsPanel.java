@@ -87,6 +87,10 @@ public class StatsPanel extends Panel {
         game.refresh();
     }
 
+    public void picking(boolean on) {
+        game.picking(on);
+    }
+
     private void select(int page) {
         tab = page;
         for (int index = 0; index < pages.length; index++) {

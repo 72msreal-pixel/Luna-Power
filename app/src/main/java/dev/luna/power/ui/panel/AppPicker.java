@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,7 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import dev.luna.power.R;
 import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.overlay.Notice;
 import dev.luna.power.ui.theme.Style;
@@ -53,17 +51,14 @@ public class AppPicker extends LinearLayout {
     private boolean loaded;
     private long next;
 
-    public AppPicker(Context context, int width, Runnable back) {
+    public AppPicker(Context context, int width) {
         super(context);
         setOrientation(VERTICAL);
         int start = Style.dp(context, 28), end = Style.dp(context, 16);
         setPadding(start, Style.dp(context, 32), end, Style.dp(context, 12));
         cell = Style.dp(context, 76);
 
-        ImageView close = Style.icon(context, R.drawable.close, "Đóng", back);
-        LayoutParams corner = new LayoutParams(Style.dp(context, 40), Style.dp(context, 40));
-        corner.gravity = Gravity.END;
-        addView(close, corner);
+        int columns = Math.max(3, (width - start - end) / cell);
 
         section = Style.column(context);
         section.setVisibility(GONE);
@@ -72,12 +67,12 @@ public class AppPicker extends LinearLayout {
         selected = new LinearLayout(context);
         strip.addView(selected);
         section.addView(strip);
-        addView(section, new LayoutParams(-1, -2));
+        addView(section, new LayoutParams(columns * cell, -2));
 
         addView(title("CHỌN APP"));
         ScrollView scroll = new ScrollView(context);
         grid = new GridLayout(context);
-        grid.setColumnCount(Math.max(3, (width - start - end) / cell));
+        grid.setColumnCount(columns);
         scroll.addView(grid);
         addView(scroll, new LayoutParams(-1, 0, 1));
     }
