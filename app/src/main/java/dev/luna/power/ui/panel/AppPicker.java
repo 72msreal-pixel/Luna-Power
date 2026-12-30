@@ -9,8 +9,8 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -47,8 +47,9 @@ public class AppPicker extends LinearLayout {
 
     private final List<Entry> apps = new ArrayList<>();
     private final Set<String> chosen = new HashSet<>();
-    private final LinearLayout section, selected, grid;
-    private final int cell, columns;
+    private final LinearLayout section, selected;
+    private final GridLayout grid;
+    private final int cell;
     private boolean loaded;
     private long next;
 
@@ -58,7 +59,6 @@ public class AppPicker extends LinearLayout {
         int start = Style.dp(context, 28), end = Style.dp(context, 16);
         setPadding(start, Style.dp(context, 32), end, Style.dp(context, 12));
         cell = Style.dp(context, 76);
-        columns = Math.max(3, (width - start - end) / cell);
 
         ImageView close = Style.icon(context, R.drawable.close, "Đóng", back);
         LayoutParams corner = new LayoutParams(Style.dp(context, 40), Style.dp(context, 40));
@@ -76,7 +76,8 @@ public class AppPicker extends LinearLayout {
 
         addView(title("CHỌN APP"));
         ScrollView scroll = new ScrollView(context);
-        grid = Style.column(context);
+        grid = new GridLayout(context);
+        grid.setColumnCount(Math.max(3, (width - start - end) / cell));
         scroll.addView(grid);
         addView(scroll, new LayoutParams(-1, 0, 1));
     }
@@ -150,32 +151,22 @@ public class AppPicker extends LinearLayout {
     }
 
     private void render() {
+        selected.removeAllViews();
+        grid.removeAllViews();
+        section.setVisibility(GONE);
         for (Entry app : apps) {
-            ViewGroup parent = (ViewGroup) app.view.getParent();
-            if (parent != null) parent.removeView(app.view);
             app.view.animate().cancel();
             app.view.setAlpha(1);
             app.view.setTranslationX(0);
+            place(app);
         }
-        grid.removeAllViews();
-        section.setVisibility(GONE);
-        for (Entry app : apps) place(app);
     }
 
     private void place(Entry app) {
         boolean on = chosen.contains(app.name);
         app.icon.mark(on);
-        if (on) {
-            section.setVisibility(VISIBLE);
-            selected.addView(app.view, new LayoutParams(cell, -2));
-            return;
-        }
-        LinearLayout row = (LinearLayout) grid.getChildAt(grid.getChildCount() - 1);
-        if (row == null || row.getChildCount() == columns) {
-            row = new LinearLayout(getContext());
-            grid.addView(row);
-        }
-        row.addView(app.view, new LayoutParams(cell, -2));
+        if (on) section.setVisibility(VISIBLE);
+        (on ? selected : grid).addView(app.view, new LayoutParams(cell, -2));
     }
 
     private void slide(View view) {

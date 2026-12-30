@@ -4,19 +4,14 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.util.DisplayMetrics;
 import android.os.IBinder;
 import android.view.Gravity;
 import android.view.WindowManager;
 
-import dev.luna.power.core.loop.Loop;
 import dev.luna.power.core.root.Shell;
-import dev.luna.power.core.stats.Memory;
 import dev.luna.power.ui.overlay.DragTouch;
 import dev.luna.power.ui.overlay.Drawer;
 import dev.luna.power.ui.overlay.Overlay;
@@ -34,13 +29,6 @@ public class BubbleService extends Service {
     private AppPicker picker;
     private StatsPanel stats;
     private boolean shown;
-    private final Memory memory = new Memory();
-    private final BroadcastReceiver power = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            Loop.pause(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()));
-        }
-    };
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -57,10 +45,6 @@ public class BubbleService extends Service {
             .setContentTitle("Luna Power đang chạy")
             .build());
         Shell.perf("keep");
-        IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_OFF);
-        screen.addAction(Intent.ACTION_SCREEN_ON);
-        registerReceiver(power, screen);
-        Loop.pause(false);
         showBubble();
     }
 
@@ -71,8 +55,6 @@ public class BubbleService extends Service {
 
     @Override
     public void onDestroy() {
-        unregisterReceiver(power);
-        Loop.pause(false);
         if (drawers != null) clear();
         Overlay.remove(bubble);
         super.onDestroy();
@@ -143,7 +125,7 @@ public class BubbleService extends Service {
         stats = new StatsPanel(this, modes, this::hide, () -> {
             Shell.perf("drop");
             stopSelf();
-        }, this::pick, width, memory);
+        }, this::pick, width);
         int space = wide ? screen.widthPixels - width : screen.widthPixels;
         picker = new AppPicker(this, space, this::back);
         apps = new Drawer(this, picker, space, wide ? -1 : screen.heightPixels - height, Gravity.START | Gravity.TOP);

@@ -20,8 +20,11 @@ public final class Notice {
         view.setBackground(Style.popup(app));
         WindowManager.LayoutParams params = Overlay.params(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         params.y = pad * 2;
+        // let swipes pass through; Android 12+ blocks them unless the window alpha is <= 0.8
+        params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        params.alpha = 0.8f;
         Overlay.add(view, params);
-        view.postDelayed(HIDE, 2500);
+        view.postDelayed(HIDE, 3500);
     }
 
     private static void hide() {

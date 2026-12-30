@@ -4,17 +4,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.os.PowerManager;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import dev.luna.power.R;
-import dev.luna.power.core.loop.Loop;
 import dev.luna.power.core.root.Shell;
-import dev.luna.power.core.stats.Memory;
 import dev.luna.power.core.stats.Native;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.Gauge;
@@ -31,10 +31,16 @@ public class StatsPanel extends Panel {
     private final TextView[] tabs = new TextView[TABS.length];
     private final View[] pages;
     private final GamePage game;
-    private final Runnable monitor = this::sample;
+    private final Runnable monitor = new Runnable() {
+        @Override
+        public void run() {
+            if (getContext().getSystemService(PowerManager.class).isInteractive()) sample();
+            postDelayed(this, 1000);
+        }
+    };
     private int ticks;
 
-    public StatsPanel(Context context, ModePanel modes, Runnable hide, Runnable exit, Runnable pick, int width, Memory memory) {
+    public StatsPanel(Context context, ModePanel modes, Runnable hide, Runnable exit, Runnable pick, int width) {
         super(context, "GPU", "MHz", true, width);
         this.modes = modes;
         button(R.drawable.hide, "Ẩn bảng", hide);
@@ -53,10 +59,12 @@ public class StatsPanel extends Panel {
         LinearLayout device = Style.column(context);
         stack.addView(device, -1, -2);
         game = new GamePage(context, this, pick);
-        stack.addView(game, -1, -2);
-        pages = new View[]{device, game};
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(game);
+        stack.addView(scroll, -1, -2);
+        pages = new View[]{device, scroll};
 
-        ram = new LineChart(context, memory);
+        ram = new LineChart(context);
         LayoutParams chart = new LayoutParams(-1, Style.dp(context, 100));
         chart.bottomMargin = Style.dp(context, 8);
         device.addView(ram, chart);
@@ -141,12 +149,12 @@ public class StatsPanel extends Panel {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         highlight();
-        Loop.every(Loop.SECOND, monitor);
+        post(monitor);
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        Loop.stop(monitor);
+        removeCallbacks(monitor);
         super.onDetachedFromWindow();
     }
 }
