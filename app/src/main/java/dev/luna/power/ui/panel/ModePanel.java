@@ -1,6 +1,8 @@
 package dev.luna.power.ui.panel;
 
 import android.content.Context;
+import android.view.Gravity;
+import dev.luna.power.ui.overlay.HellDialog;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -16,6 +18,7 @@ public class ModePanel extends Panel {
 
     private final ImageView[] tiles = new ImageView[MODES.length];
 
+    private final TextView hell;
     final TextView[] status = new TextView[3];
 
     public ModePanel(Context context, int width) {
@@ -35,6 +38,10 @@ public class ModePanel extends Panel {
             String mode = MODES[index];
             tiles[index] = tile(row, LABELS[index], ICONS[index], 52, 52, () -> run(mode, this::highlight));
         }
+        hell = Style.text(context, "Địa ngục", 12, Style.WHITE);
+        hell.setGravity(Gravity.CENTER);
+        Style.pressable(hell, () -> HellDialog.show(getContext(), () -> run("hell", this::highlight)));
+        cards.addView(hell, new LayoutParams(-1, Style.dp(context, 32)));
     }
 
     @Override
@@ -45,6 +52,7 @@ public class ModePanel extends Panel {
 
     private void highlight() {
         Shell.perf("current", mode -> {
+            hell.setBackground(Style.glass(getContext(), "hell".equals(mode)));
             for (int index = 0; index < MODES.length; index++)
                 tiles[index].setBackground(Style.glass(getContext(), MODES[index].equals(mode)));
         });

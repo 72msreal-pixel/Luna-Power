@@ -14,6 +14,7 @@ import android.view.WindowManager;
 import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.overlay.DragTouch;
 import dev.luna.power.ui.overlay.Drawer;
+import dev.luna.power.ui.overlay.HellDialog;
 import dev.luna.power.ui.overlay.Overlay;
 import dev.luna.power.ui.panel.AppPicker;
 import dev.luna.power.ui.panel.ModePanel;
@@ -87,6 +88,7 @@ public class BubbleService extends Service {
     }
 
     private void clear() {
+        HellDialog.dismiss();
         for (Drawer drawer : drawers) drawer.remove();
         apps.remove();
         picking = false;
