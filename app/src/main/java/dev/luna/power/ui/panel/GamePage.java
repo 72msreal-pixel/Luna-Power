@@ -1,10 +1,12 @@
 package dev.luna.power.ui.panel;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
+import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -45,7 +47,7 @@ class GamePage extends LinearLayout {
     private final Panel panel;
     private final Toggle keep, clean;
     private final Choice scale, gain;
-    private PopupWindow menu;
+    private View menu;
     private int changes;
 
     GamePage(Context context, Panel panel, Runnable pick) {
@@ -131,23 +133,43 @@ class GamePage extends LinearLayout {
         scroll.addView(list);
 
         int height = Style.dp(context, ROW) * VISIBLE_SCALES + VISIBLE_SCALES - 1;
-        menu = new PopupWindow(scroll, anchor.getWidth(), height);
-        menu.setOutsideTouchable(true);
+        closeMenu();
         for (String option : choice.options) {
             if (list.getChildCount() > 0) divider(list);
             line(list, choice.label.apply(option), Style.image(context, option.equals(choice.current) ? R.drawable.check : 0), () -> {
-                menu.dismiss();
+                closeMenu();
                 choice.show(option);
                 send(choice.command + " " + option);
             });
         }
-        menu.showAsDropDown(anchor, 0, Style.dp(context, 4));
+
+        FrameLayout root = (FrameLayout) getRootView();
+        // Not getLocationInWindow: the pressed row is still scaled to 88% here, which shifts it.
+        Rect spot = new Rect(0, 0, anchor.getWidth(), anchor.getHeight());
+        root.offsetDescendantRectToMyCoords(anchor, spot);
+        int gap = Style.dp(context, 4), below = spot.bottom + gap;
+
+        FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(anchor.getWidth(), height);
+        place.leftMargin = spot.left;
+        place.topMargin = below + height <= root.getHeight() ? below : Math.max(0, spot.top - height - gap);
+
+        FrameLayout shade = new FrameLayout(context);
+        shade.setOnClickListener(view -> closeMenu());
+        shade.addView(scroll, place);
+        root.addView(shade, -1, -1);
+        menu = shade;
+    }
+
+    private void closeMenu() {
+        if (menu == null) return;
+        ((ViewGroup) menu.getParent()).removeView(menu);
+        menu = null;
     }
 
     @Override
     public void onVisibilityAggregated(boolean visible) {
         super.onVisibilityAggregated(visible);
         if (visible) refresh();
-        else if (menu != null) menu.dismiss();
+        else post(this::closeMenu);
     }
 }
