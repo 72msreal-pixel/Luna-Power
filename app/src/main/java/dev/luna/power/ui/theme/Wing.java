@@ -4,10 +4,13 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.PorterDuff;
+import android.graphics.PathMeasure;
+import android.graphics.BlurMaskFilter;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Shader;
@@ -17,7 +20,13 @@ import dev.luna.power.core.stats.Native;
 import dev.luna.power.ui.anim.Loop;
 
 public class Wing extends Drawable {
-    private static final long FLOW = 820;
+    private static final long SWEEP = 3000;
+    private static final int N = 120, REACH = 24;
+
+    private final float[] px = new float[N + 1], py = new float[N + 1];
+    private final float[] nx = new float[N + 1], ny = new float[N + 1];
+    private final Path blade = new Path();
+    private int peak;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path beam = new Path();
@@ -39,8 +48,9 @@ public class Wing extends Drawable {
         if (w <= 0 || h <= 0) return;
         beam.rewind();
         beam.moveTo(w * 0.77f, 0);
-        beam.lineTo(w - unit * 8, h * 0.48f);
+        beam.lineTo(w - unit * 16, h * 0.48f);
         beam.lineTo(w * 0.54f, h);
+        sample();
         cache = Bitmap.createBitmap(bounds.width(), bounds.height(), Bitmap.Config.ARGB_8888);
         render(new Canvas(cache), w, h);
     }
@@ -54,21 +64,37 @@ public class Wing extends Drawable {
         canvas.save();
         mirror(canvas, w);
         Style.fill(paint, Style.WHITE);
-        paint.setShader(new LinearGradient(0, 0, w, h, 0xF21B1736, 0xE00C3444, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(0, 0, w, 0,
+                new int[]{0xD906202B, 0xB80A4452, 0x8C12A9BC}, new float[]{0, 0.55f, 1}, Shader.TileMode.CLAMP));
         canvas.drawPath(body, paint);
         paint.setShader(null);
 
         canvas.save();
         canvas.clipPath(body);
-        Style.stroke(paint, 0x149FE8FF, unit);
+        Style.stroke(paint, Style.WHITE, unit);
+        paint.setShader(new LinearGradient(w * 0.2f, 0, w, 0, 0x007FF4FF, 0x267FF4FF, Shader.TileMode.CLAMP));
         canvas.drawLines(Native.honeycomb(w, h, unit * 14), paint);
-        canvas.translate(-unit * 14, 0);
-        line(canvas, beam, unit, 0x558F7BFF);
+        paint.setShader(null);
+        bloom(canvas, unit * 30, 0x6648E8F5, unit * 18);
         canvas.restore();
 
-        line(canvas, beam, unit * 16, 0x228F7BFF);
-        line(canvas, beam, unit * 8, 0x668F7BFF);
-        line(canvas, beam, unit * 3, Style.TEAL);
+        Style.stroke(paint, 0xB39FE8FF, unit);
+        Path rail = new Path();
+        rail.moveTo(px[4] - offset(4), py[4]);
+        for (int i = 5; i <= N - 4; i++) rail.lineTo(px[i] - offset(i), py[i]);
+        canvas.drawPath(rail, paint);
+        for (int i = peak - 20; i <= peak + 20; i += 2) {
+            float len = unit * ((i - peak) % 10 == 0 ? 9 : 4), x = px[i] - offset(i);
+            canvas.drawLine(x, py[i], x - nx[i] * len, py[i] - ny[i] * len, paint);
+        }
+        Style.stroke(paint, Style.TEAL, unit * 3);
+        for (int k = 29; k < 35; k++)
+            for (int i : new int[]{peak - k - 1, peak + k})
+                canvas.drawLine(px[i] - offset(i), py[i], px[i + 1] - offset(i + 1), py[i + 1], paint);
+
+        bloom(canvas, unit * 4, 0x8035C8FF, unit * 5);
+        line(canvas, beam, unit * 1.6f, Style.TEAL);
+        ribbon(canvas, peak - 14, peak + 14, unit * 3, 0xFFEAFBFF);
 
         float gap = unit * 8, arm = unit * 22;
         Style.stroke(paint, Style.TEAL, unit * 2);
@@ -84,15 +110,60 @@ public class Wing extends Drawable {
         canvas.drawText(mirrored ? "SYSTEM // LINK" : "LUNA // BOOST", mirrored ? w - unit * 36 : unit * 36, h - unit * 10, paint);
     }
 
+    private float offset(int i) {
+        float step = Math.max(0, Math.min(1, (28 - Math.abs(i - peak)) / 4f));
+        return unit * (12 + 10 * step);
+    }
+
+    private void sample() {
+        PathMeasure measure = new PathMeasure(beam, false);
+        float length = measure.getLength();
+        float[] pos = new float[2], tan = new float[2];
+        for (int i = 0; i <= N; i++) {
+            measure.getPosTan(length * i / N, pos, tan);
+            px[i] = pos[0];
+            py[i] = pos[1];
+            nx[i] = tan[1];
+            ny[i] = -tan[0];
+            if (i == 0 || px[i] > px[peak]) peak = i;
+        }
+    }
+
+    private void bloom(Canvas canvas, float width, int color, float radius) {
+        Style.stroke(paint, color, width);
+        paint.setMaskFilter(new BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL));
+        canvas.drawPath(beam, paint);
+        paint.setMaskFilter(null);
+    }
+
+    private void ribbon(Canvas canvas, int from, int to, float half, int color) {
+        from = Math.max(0, from);
+        to = Math.min(N, to);
+        if (to - from < 2) return;
+        blade.rewind();
+        blade.moveTo(px[from], py[from]);
+        for (int i = from + 1; i < to; i++) edge(i, from, to, half);
+        blade.lineTo(px[to], py[to]);
+        for (int i = to - 1; i > from; i--) edge(i, from, to, -half);
+        blade.close();
+        Style.fill(paint, color);
+        canvas.drawPath(blade, paint);
+    }
+
+    private void edge(int i, int from, int to, float half) {
+        float r = half * (float) Math.sqrt(Math.sin(Math.PI * (i - from) / (to - from)));
+        blade.lineTo(px[i] + nx[i] * r, py[i] + ny[i] * r);
+    }
+
     private void flow(Canvas canvas) {
-        float dash = unit * 60, gap = unit * 120;
-        paint.setPathEffect(new DashPathEffect(new float[]{dash, gap}, (dash + gap) * (1 - motion.at(FLOW))));
+        int at = (int) (motion.at(SWEEP) * (N + REACH * 2)) - REACH;
         canvas.save();
         mirror(canvas, getBounds().width());
-        line(canvas, beam, unit * 7, 0xCC9FE8FF);
-        line(canvas, beam, unit * 2, Style.WHITE);
+        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+        ribbon(canvas, at - REACH, at + REACH, unit * 3, 0x4035C8FF);
+        ribbon(canvas, at - 10, at + 10, unit * 1.4f, Style.WHITE);
+        paint.setXfermode(null);
         canvas.restore();
-        paint.setPathEffect(null);
     }
 
     @Override
