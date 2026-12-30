@@ -18,7 +18,7 @@ public class ModePanel extends Panel {
 
     private final ImageView[] tiles = new ImageView[MODES.length];
 
-    private final TextView hell;
+    private final ImageView hell;
     final TextView[] status = new TextView[3];
 
     public ModePanel(Context context, int width) {
@@ -38,10 +38,10 @@ public class ModePanel extends Panel {
             String mode = MODES[index];
             tiles[index] = tile(row, LABELS[index], ICONS[index], 52, 52, () -> run(mode, this::highlight));
         }
-        hell = Style.text(context, "Địa ngục", 12, Style.WHITE);
-        hell.setGravity(Gravity.CENTER);
-        Style.pressable(hell, () -> HellDialog.show(getContext(), () -> run("hell", this::highlight)));
-        cards.addView(hell, new LayoutParams(-1, Style.dp(context, 32)));
+        row = row();
+        hell = tile(row, "Địa ngục", R.drawable.skull, 52, 52,
+                () -> HellDialog.show(getContext(), () -> run("hell", this::highlight)));
+        row.addView(new android.view.View(context), new LayoutParams(0, 1, 1));
     }
 
     @Override
@@ -52,7 +52,9 @@ public class ModePanel extends Panel {
 
     private void highlight() {
         Shell.perf("current", mode -> {
-            hell.setBackground(Style.glass(getContext(), "hell".equals(mode)));
+            android.graphics.drawable.GradientDrawable back = Style.glass(getContext(), "hell".equals(mode));
+            if ("hell".equals(mode)) back.setColors(HellDialog.HOT);
+            hell.setBackground(back);
             for (int index = 0; index < MODES.length; index++)
                 tiles[index].setBackground(Style.glass(getContext(), MODES[index].equals(mode)));
         });
