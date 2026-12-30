@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import dev.luna.power.R;
 import dev.luna.power.core.root.Shell;
+import dev.luna.power.ui.theme.HeatTint;
 import dev.luna.power.ui.theme.Style;
 
 public class ModePanel extends Panel {
@@ -19,6 +20,7 @@ public class ModePanel extends Panel {
     private final ImageView[] tiles = new ImageView[MODES.length];
 
     private final ImageView hell;
+    public HeatTint tint;
     final TextView[] status = new TextView[3];
 
     public ModePanel(Context context, int width) {
@@ -55,6 +57,7 @@ public class ModePanel extends Panel {
             android.graphics.drawable.GradientDrawable back = Style.glass(getContext(), "hell".equals(mode));
             if ("hell".equals(mode)) back.setColors(HellDialog.HOT);
             hell.setBackground(back);
+            tint.to("hell".equals(mode));
             for (int index = 0; index < MODES.length; index++)
                 tiles[index].setBackground(Style.glass(getContext(), MODES[index].equals(mode)));
         });

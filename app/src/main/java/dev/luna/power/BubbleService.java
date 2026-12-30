@@ -19,6 +19,7 @@ import dev.luna.power.ui.overlay.Overlay;
 import dev.luna.power.ui.panel.AppPicker;
 import dev.luna.power.ui.panel.ModePanel;
 import dev.luna.power.ui.panel.StatsPanel;
+import dev.luna.power.ui.theme.HeatTint;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.BubbleView;
 
@@ -125,6 +126,7 @@ public class BubbleService extends Service {
             Shell.perf("drop");
             stopSelf();
         }, this::pick, width);
+        modes.tint = new HeatTint(modes, stats);
         int space = wide ? screen.widthPixels - width : screen.widthPixels;
         picker = new AppPicker(this, space);
         apps = new Drawer(this, picker, space, wide ? -1 : screen.heightPixels - height, Gravity.START | Gravity.TOP);
