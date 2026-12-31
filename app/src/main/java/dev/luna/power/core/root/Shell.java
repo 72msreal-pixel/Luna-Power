@@ -27,8 +27,12 @@ public final class Shell {
     }
 
     public static void perf(String argument, Consumer<String> result) {
+        run(SCRIPT + argument, result);
+    }
+
+    public static void run(String command, Consumer<String> result) {
         worker.execute(() -> {
-            String output = exec(SCRIPT + argument);
+            String output = exec(command);
             main.post(() -> result.accept(output));
         });
     }

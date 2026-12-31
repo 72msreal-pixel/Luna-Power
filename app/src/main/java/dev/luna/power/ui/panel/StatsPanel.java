@@ -2,12 +2,7 @@ package dev.luna.power.ui.panel;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.os.BatteryManager;
-import android.os.PowerManager;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -16,9 +11,12 @@ import android.widget.TextView;
 import dev.luna.power.R;
 import dev.luna.power.core.root.Shell;
 import dev.luna.power.core.stats.Native;
+import dev.luna.power.core.stats.Thermal;
+import dev.luna.power.ui.anim.Ticker;
 import dev.luna.power.ui.theme.Style;
 import dev.luna.power.ui.widget.Gauge;
 import dev.luna.power.ui.widget.LineChart;
+import dev.luna.power.ui.widget.Tabs;
 
 public class StatsPanel extends Panel {
     private static final String[] TABS = {"Máy", "Game"};
@@ -28,16 +26,8 @@ public class StatsPanel extends Panel {
     private final LineChart ram;
     private final ModePanel modes;
     private final ImageView net;
-    private final TextView[] tabs = new TextView[TABS.length];
-    private final View[] pages;
     private final GamePage game;
-    private final Runnable monitor = new Runnable() {
-        @Override
-        public void run() {
-            if (getContext().getSystemService(PowerManager.class).isInteractive()) sample();
-            postDelayed(this, 1000);
-        }
-    };
+    private final Ticker monitor = new Ticker(this, 1000, this::sample);
     private int ticks;
 
     public StatsPanel(Context context, ModePanel modes, Runnable hide, Runnable exit, Runnable pick, int width) {
@@ -46,41 +36,19 @@ public class StatsPanel extends Panel {
         button(R.drawable.hide, "Ẩn bảng", hide);
         button(R.drawable.leave, "Tắt bong bóng", exit);
         cards.getLayoutParams().width = Style.dp(context, 146);
-        LinearLayout bar = new LinearLayout(context);
-        int inset = Style.dp(context, 2);
-        bar.setPadding(inset, inset, inset, inset);
-        bar.setBackground(Style.glass(context, false));
-        LayoutParams top = new LayoutParams(-1, -2);
-        top.bottomMargin = Style.dp(context, 10);
-        cards.addView(bar, top);
-
-        FrameLayout stack = new FrameLayout(context);
-        cards.addView(stack, new LayoutParams(-1, -2));
         LinearLayout device = Style.column(context);
-        stack.addView(device, -1, -2);
         game = new GamePage(context, this, pick);
         ScrollView scroll = new ScrollView(context);
         scroll.addView(game);
-        stack.addView(scroll, -1, -2);
-        pages = new View[]{device, scroll};
+        cards.addView(new Tabs(context, TABS, tab, page -> tab = page, device, scroll), -1, -2);
 
         ram = new LineChart(context);
         LayoutParams chart = new LayoutParams(-1, Style.dp(context, 100));
         chart.bottomMargin = Style.dp(context, 8);
         device.addView(ram, chart);
-        LinearLayout actions = new LinearLayout(context);
-        device.addView(actions, new LayoutParams(-1, -2));
+        LinearLayout actions = row(device);
         tile(actions, "Dọn RAM", R.drawable.clean, 56, 36, () -> run("ram", this::sample));
         net = tile(actions, "Tăng mạng", R.drawable.wifi, 56, 36, () -> run("net", this::highlight));
-
-        for (int index = 0; index < TABS.length; index++) {
-            int page = index;
-            tabs[index] = Style.text(context, TABS[index], 12, Style.WHITE);
-            tabs[index].setGravity(Gravity.CENTER);
-            Style.pressable(tabs[index], () -> select(page));
-            bar.addView(tabs[index], new LayoutParams(0, Style.dp(context, 28), 1));
-        }
-        select(tab);
     }
 
     public void refresh() {
@@ -89,16 +57,6 @@ public class StatsPanel extends Panel {
 
     public void picking(boolean on) {
         game.picking(on);
-    }
-
-    private void select(int page) {
-        tab = page;
-        for (int index = 0; index < pages.length; index++) {
-            boolean active = index == page;
-            pages[index].setVisibility(active ? VISIBLE : INVISIBLE);
-            tabs[index].setBackground(active ? Style.glass(getContext(), true) : null);
-            tabs[index].setTextColor(active ? Style.WHITE : 0xAAFFFFFF);
-        }
     }
 
     private void button(int image, String label, Runnable action) {
@@ -112,11 +70,11 @@ public class StatsPanel extends Panel {
     }
 
     private void status() {
-        Intent battery = getContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        Intent battery = Thermal.battery(getContext());
         if (battery == null) return;
         label(modes.status[0], String.format("%tR", System.currentTimeMillis()));
         label(modes.status[1], battery.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) + "%");
-        label(modes.status[2], String.format("%.1f°C", battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f));
+        label(modes.status[2], Thermal.format(Thermal.celsius(battery)));
     }
 
     private static void label(TextView view, String value) {
@@ -149,9 +107,7 @@ public class StatsPanel extends Panel {
     @Override
     public void onVisibilityAggregated(boolean visible) {
         super.onVisibilityAggregated(visible);
-        removeCallbacks(monitor);
-        if (!visible) return;
-        highlight();
-        post(monitor);
+        if (visible) highlight();
+        monitor.play(visible);
     }
 }
