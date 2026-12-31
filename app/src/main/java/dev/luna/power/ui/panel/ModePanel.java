@@ -11,11 +11,15 @@ import dev.luna.power.R;
 import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.HeatTint;
 import dev.luna.power.ui.theme.Style;
+import dev.luna.power.ui.widget.Tabs;
 
 public class ModePanel extends Panel {
     private static final String[] MODES = {"battery", "balance", "performance", "extreme"};
     private static final String[] LABELS = {"Tiết kiệm", "Cân bằng", "Hiệu năng", "Tối đa"};
     private static final int[] ICONS = {R.drawable.battery, R.drawable.balance, R.drawable.bolt, R.drawable.fire};
+
+    private static final String[] TABS = {"Chế độ", "Nhiệt độ"};
+    private static int tab;
 
     private final ImageView[] tiles = new ImageView[MODES.length];
 
@@ -34,13 +38,15 @@ public class ModePanel extends Panel {
             status[index].setPadding(0, 0, Style.dp(context, 12), 0);
             header.addView(status[index]);
         }
+        LinearLayout modes = Style.column(context);
+        cards.addView(new Tabs(context, TABS, tab, page -> tab = page, modes, new TempPage(context)), -1, -2);
         LinearLayout row = null;
         for (int index = 0; index < MODES.length; index++) {
-            if (index % 2 == 0) row = row();
+            if (index % 2 == 0) row = row(modes);
             String mode = MODES[index];
             tiles[index] = tile(row, LABELS[index], ICONS[index], 52, 52, () -> run(mode, this::highlight));
         }
-        row = row();
+        row = row(modes);
         hell = tile(row, "Địa ngục", R.drawable.skull, 52, 52,
                 () -> HellDialog.show(getContext(), () -> run("hell", this::highlight)));
         row.addView(new android.view.View(context), new LayoutParams(0, 1, 1));

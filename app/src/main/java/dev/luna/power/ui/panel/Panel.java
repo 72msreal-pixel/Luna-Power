@@ -63,9 +63,9 @@ public class Panel extends LinearLayout {
         return view;
     }
 
-    LinearLayout row() {
+    LinearLayout row(LinearLayout parent) {
         LinearLayout row = new LinearLayout(getContext());
-        cards.addView(row, new LayoutParams(-1, -2));
+        parent.addView(row, new LayoutParams(-1, -2));
         return row;
     }
 

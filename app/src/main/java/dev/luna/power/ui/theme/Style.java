@@ -32,9 +32,11 @@ public final class Style {
     }
 
     public static GradientDrawable glass(Context context, boolean active) {
-        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, active ? ACCENT : IDLE);
-        shape.setCornerRadius(dp(context, 6));
-        shape.setStroke(dp(context, 1), active ? WHITE : 0x55FFFFFF);
+        int corner = dp(context, 6), edge = dp(context, 1);
+        GradientDrawable shape = active ? new Gloss(ACCENT, edge * 2, corner)
+            : new GradientDrawable(GradientDrawable.Orientation.TL_BR, IDLE);
+        shape.setCornerRadius(corner);
+        shape.setStroke(edge, active ? WHITE : 0x55FFFFFF);
         return shape;
     }
 

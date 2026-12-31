@@ -16,10 +16,11 @@ import java.util.function.Function;
 import dev.luna.power.R;
 import dev.luna.power.core.root.Shell;
 import dev.luna.power.ui.theme.Style;
+import dev.luna.power.ui.widget.Card;
 import dev.luna.power.ui.widget.Toggle;
 
 class GamePage extends LinearLayout {
-    private static final int ROW = 34, VISIBLE_SCALES = 4;
+    private static final int VISIBLE_SCALES = 4;
 
     /** A per-game value picked from a drop-down. */
     private final class Choice {
@@ -65,14 +66,12 @@ class GamePage extends LinearLayout {
 
         add = Style.image(context, R.drawable.plus);
         line(card(null, 0), "Thêm app", add, pick);
-        LinearLayout game = card("GAME ĐANG MỞ", 6);
+        Card game = card("GAME ĐANG MỞ", 6);
         line(game, "Độ nét", scale.view, () -> dropdown(scale));
-        divider(game);
         line(game, "Bù vuốt", gain.view, () -> dropdown(gain));
 
-        LinearLayout all = card("MỌI APP ĐÃ THÊM", 6);
+        Card all = card("MỌI APP ĐÃ THÊM", 6);
         line(all, "Giữ nền", keep, () -> flip(keep, "gamekeep"));
-        divider(all);
         line(all, "Dọn khi vào", clean, () -> flip(clean, "gameclean"));
     }
 
@@ -102,47 +101,34 @@ class GamePage extends LinearLayout {
         panel.run(command, this::refresh);
     }
 
-    private LinearLayout card(String title, int gap) {
+    private Card card(String title, int gap) {
         if (title != null) {
             TextView caption = Style.caption(getContext(), title, 9);
             caption.setPadding(Style.dp(getContext(), 2), Style.dp(getContext(), gap), 0, Style.dp(getContext(), 4));
             addView(caption);
         }
-        LinearLayout card = Style.column(getContext());
-        card.setBackground(Style.glass(getContext(), false));
+        Card card = new Card(getContext());
         addView(card, new LayoutParams(-1, -2));
         return card;
     }
 
-    private void line(LinearLayout card, String name, View control, Runnable action) {
-        LinearLayout line = new LinearLayout(getContext());
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(Style.dp(getContext(), 9), 0, Style.dp(getContext(), 9), 0);
-        line.addView(Style.text(getContext(), name, 12, Style.WHITE), new LayoutParams(0, -2, 1));
-        line.addView(control, new LayoutParams(-2, -2));
-        Style.pressable(line, action);
-        card.addView(line, new LayoutParams(-1, Style.dp(getContext(), ROW)));
-    }
-
-    private void divider(LinearLayout card) {
-        View divider = new View(getContext());
-        divider.setBackgroundColor(0x1FFFFFFF);
-        card.addView(divider, new LayoutParams(-1, 1));
+    private void line(Card card, String name, View control, Runnable action) {
+        Style.pressable(card.line(name, control), action);
     }
 
     private void dropdown(Choice choice) {
         Context context = getContext();
         View anchor = (View) choice.view.getParent();
-        LinearLayout list = Style.column(context);
+        Card list = new Card(context);
+        list.setBackground(null);
         ScrollView scroll = new ScrollView(context);
         scroll.setBackground(Style.popup(context));
         scroll.setClipToOutline(true);
         scroll.addView(list);
 
-        int height = Style.dp(context, ROW) * VISIBLE_SCALES + VISIBLE_SCALES - 1;
+        int height = Style.dp(context, Card.ROW) * VISIBLE_SCALES + VISIBLE_SCALES - 1;
         closeMenu();
         for (String option : choice.options) {
-            if (list.getChildCount() > 0) divider(list);
             line(list, choice.label.apply(option), Style.image(context, option.equals(choice.current) ? R.drawable.check : 0), () -> {
                 closeMenu();
                 choice.show(option);
