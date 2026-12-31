@@ -62,6 +62,11 @@ public class BubbleView extends View {
             canvas.drawCircle(center, center, radius + (center - radius - line) * wave, paint);
         }
 
+        drawTicks(canvas, time);
+
+        // Opaque base, so the screen underneath does not muddy the details.
+        Style.fill(paint, 0xFF140A1E);
+        canvas.drawCircle(center, center, radius, paint);
         Style.fill(paint, Color.WHITE);
         paint.setShader(body);
         canvas.drawCircle(center, center, radius, paint);
@@ -78,7 +83,34 @@ public class BubbleView extends View {
         canvas.restore();
         paint.setShader(null);
 
+        float inner = radius * 0.76f;
+        Style.stroke(paint, 0x99FFFFFF, line * 0.6f);
+        for (int part = 0; part < 4; part++) {
+            canvas.drawArc(center - inner, center - inner, center + inner, center + inner,
+                part * 90 - time * 90, 55, false, paint);
+        }
+
         drawWifi(canvas, time);
+    }
+
+    /** Gauge-style tick ring with two arcs orbiting outside it. */
+    private void drawTicks(Canvas canvas, float time) {
+        float unit = radius / 25;
+        Style.stroke(paint, 0xCC9FE8FF, line * 0.8f);
+        canvas.save();
+        canvas.rotate(-time * 45, center, center);
+        for (int tick = 0; tick < 32; tick++) {
+            canvas.drawLine(center, center - radius - 6 * unit, center, center - radius - 3 * unit, paint);
+            canvas.rotate(11.25f, center, center);
+        }
+        canvas.restore();
+
+        float outer = radius + 9 * unit;
+        Style.stroke(paint, 0xFF9FE8FF, line);
+        for (int side = 0; side < 2; side++) {
+            canvas.drawArc(center - outer, center - outer, center + outer, center + outer,
+                time * 360 + side * 180, 70, false, paint);
+        }
     }
 
     private void drawWifi(Canvas canvas, float time) {
@@ -90,7 +122,7 @@ public class BubbleView extends View {
         canvas.drawPoint(12, 20, paint);
         for (int index = 0; index < ARCS.length; index++) {
             float glow = Math.max(0, 1 - Math.abs(time * 5 - index - 1));
-            paint.setAlpha((int) (140 + 115 * glow));
+            paint.setAlpha((int) (205 + 50 * glow));
             canvas.drawArc(ovals[index], 270 - sweeps[index], 2 * sweeps[index], false, paint);
         }
         canvas.restore();
