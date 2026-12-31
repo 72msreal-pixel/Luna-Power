@@ -11,9 +11,10 @@ import android.graphics.SweepGradient;
 import android.view.View;
 
 import dev.luna.power.ui.anim.Loop;
+import dev.luna.power.ui.theme.HeatTint;
 import dev.luna.power.ui.theme.Style;
 
-public class BubbleView extends View {
+public class BubbleView extends View implements HeatTint.SelfToned {
     private static final float[][] ARCS = {{8.5f, 16.429f, 5}, {5, 12.859f, 10}, {2, 8.82f, 15}};
     private static final long PERIOD = 2400;
 
@@ -21,7 +22,8 @@ public class BubbleView extends View {
     private final RectF[] ovals = new RectF[ARCS.length];
     private final float[] sweeps = new float[ARCS.length];
     private final float center, radius, line;
-    private final Shader body, rim;
+    private Shader body, rim;
+    private int toned;
     private final Loop motion = new Loop(this::invalidate);
 
     public BubbleView(Context context) {
@@ -29,10 +31,6 @@ public class BubbleView extends View {
         center = Style.dp(context, 36);
         radius = Style.dp(context, 25);
         line = Style.dp(context, 2);
-        body = new LinearGradient(center - radius, center - radius, center + radius, center + radius,
-            Style.ACCENT[0], Style.ACCENT[1], Shader.TileMode.CLAMP);
-        rim = new SweepGradient(center, center,
-            new int[]{0x22FFFFFF, 0xFFFFFFFF, 0x22FFFFFF, 0xAA9FE8FF, 0x22FFFFFF}, null);
         paint.setStrokeCap(Paint.Cap.ROUND);
         for (int index = 0; index < ARCS.length; index++) {
             float x = ARCS[index][0], y = ARCS[index][1], size = ARCS[index][2], half = 12 - x;
@@ -51,14 +49,25 @@ public class BubbleView extends View {
         Style.spring(this, down ? 0.86f : 1, 220);
     }
 
+    private void shade() {
+        int accent = HeatTint.tone(Style.ACCENT[0]);
+        if (accent == toned) return;
+        toned = accent;
+        body = new LinearGradient(center - radius, center - radius, center + radius, center + radius,
+            accent, HeatTint.tone(Style.ACCENT[1]), Shader.TileMode.CLAMP);
+        rim = new SweepGradient(center, center,
+            new int[]{0x22FFFFFF, Style.WHITE, 0x22FFFFFF, HeatTint.tone(0xAA9FE8FF), 0x22FFFFFF}, null);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        shade();
         float time = motion.at(PERIOD);
         float breath = (float) Math.sin(time * 2 * Math.PI);
 
         for (int ring = 0; ring < 2; ring++) {
             float wave = (time + ring * 0.5f) % 1;
-            Style.stroke(paint, Color.argb((int) (120 * (1 - wave)), 160, 140, 255), line);
+            Style.stroke(paint, HeatTint.tone(Color.argb((int) (120 * (1 - wave)), 160, 140, 255)), line);
             canvas.drawCircle(center, center, radius + (center - radius - line) * wave, paint);
         }
 

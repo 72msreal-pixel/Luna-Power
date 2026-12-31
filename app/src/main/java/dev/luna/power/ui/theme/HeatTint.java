@@ -13,6 +13,8 @@ import android.view.View;
 /** Shifts the cool colours of whole views to a red theme (teal to red, violet to rose),
  * spreading up from the bottom. Whites and warm colours stay. */
 public final class HeatTint {
+    public interface SelfToned {}
+
     private static final String CODE = ""
             + "uniform shader content;\n"
             + "uniform float level;\n"
@@ -80,7 +82,9 @@ public final class HeatTint {
     private void apply(float value) {
         level = value;
         for (View view : views) {
-            if (Build.VERSION.SDK_INT >= 33) {
+            if (view instanceof SelfToned) {
+                view.invalidate();
+            } else if (Build.VERSION.SDK_INT >= 33) {
                 if (value == 0) {
                     view.setRenderEffect(null);
                     continue;
