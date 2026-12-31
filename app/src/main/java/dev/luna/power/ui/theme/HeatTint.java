@@ -13,6 +13,8 @@ import android.view.View;
 /** Shifts the cool colours of whole views to a red theme (teal to red, violet to rose),
  * spreading up from the bottom. Whites and warm colours stay. */
 public final class HeatTint {
+    public interface SelfToned {}
+
     private static final String CODE = ""
             + "uniform shader content;\n"
             + "uniform float level;\n"
@@ -64,6 +66,19 @@ public final class HeatTint {
         return (Integer) new ArgbEvaluator().evaluate(level, color, hot);
     }
 
+    public static int[] ramp(int from, int to) {
+        int[] colors = new int[9];
+        for (int step = 0; step < colors.length; step++) {
+            float amount = step / (colors.length - 1f);
+            colors[step] = tone(Color.argb(
+                    Math.round(mix(Color.alpha(from), Color.alpha(to), amount)),
+                    Math.round(mix(Color.red(from), Color.red(to), amount)),
+                    Math.round(mix(Color.green(from), Color.green(to), amount)),
+                    Math.round(mix(Color.blue(from), Color.blue(to), amount))));
+        }
+        return colors;
+    }
+
     private static float mix(float from, float to, float amount) {
         return from + (to - from) * amount;
     }
@@ -80,7 +95,9 @@ public final class HeatTint {
     private void apply(float value) {
         level = value;
         for (View view : views) {
-            if (Build.VERSION.SDK_INT >= 33) {
+            if (view instanceof SelfToned) {
+                view.invalidate();
+            } else if (Build.VERSION.SDK_INT >= 33) {
                 if (value == 0) {
                     view.setRenderEffect(null);
                     continue;
